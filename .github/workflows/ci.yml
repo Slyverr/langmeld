@@ -80,12 +80,16 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Build the language server for the browser
         run: nix develop --command bash examples/web/build.sh
-      - name: Drive it from Node
+      - name: Drive it from Node and compare with a native build
         run: nix develop --command node examples/web/test.mjs
       - name: Run the sessions and the editor page in a headless browser
         run: |
           nix develop --command bash -euc \
             'cd tests/editors && npm ci --no-audit --no-fund && node browser/replay.mjs'
+      - name: Report the size of the module
+        run: bash tests/web/size.sh Calc examples/web/www/pkg/web_bg.wasm
+      - name: Build and run the web package of a new language
+        run: nix develop --command bash tests/web/scaffold.sh
 
   fuzz:
     name: Fuzz smoke test (${{ matrix.target }})

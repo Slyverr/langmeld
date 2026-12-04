@@ -92,6 +92,22 @@ try {
     window.monaco.editor.getModelMarkers({}).map((marker) => marker.code),
   );
   assert.ok(first.includes("CALC010"), JSON.stringify(first));
+  // The program stops at a division by zero: the page says so and marks it.
+  await page.waitForFunction(
+    () => window.monaco.editor.getModelMarkers({ owner: "run" }).length === 1,
+    { timeout: 30000 },
+  );
+  const stopped = await page.evaluate(() => {
+    const [marker] = window.monaco.editor.getModelMarkers({ owner: "run" });
+    return {
+      shown: document.getElementById("output").textContent,
+      marked: window.monaco.editor.getModels()[0].getValueInRange(marker),
+      message: marker.message,
+    };
+  });
+  assert.ok(stopped.shown.includes(stopped.message), JSON.stringify(stopped));
+  assert.ok(stopped.marked.includes("area / 0"), JSON.stringify(stopped));
+  console.log("the page marks where the program stops");
   await page.evaluate(() => {
     const model = window.monaco.editor.getModels()[0];
     model.applyEdits([{ range: new window.monaco.Range(7, 1, 7, 1), text: "let = 1;\n" }]);

@@ -16,6 +16,9 @@ calc = { path = "../calc", default-features = false }
 langmeld = { workspace = true, features = ["kit", "lsp"] }
 wasm-bindgen.workspace = true
 
+[dev-dependencies]
+serde_json.workspace = true
+
 # The code that `wasm-bindgen` writes uses `unsafe` to talk to JavaScript, so this
 # crate cannot forbid it as the others do.
 [lints.rust]

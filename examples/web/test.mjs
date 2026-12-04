@@ -1,6 +1,8 @@
 // Drives the server built for the browser, from Node, without a browser.
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { readdir, readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 
 import init, { check, compile, LanguageServer } from "./www/pkg/web.js";
 
@@ -46,4 +48,33 @@ assert.equal(program.slice(ran.start, ran.end), "nope", ran.error);
 const [found] = check("let = 1;");
 assert.equal(found.code, "LM-P001");
 
-console.log("the browser server answers as expected");
+// The WebAssembly build answers as a native build does, for every case of Calc's corpus
+// and for programs that count text or stop in different ways.
+const corpus = new URL("../calc/corpus/", import.meta.url);
+const programs = [
+  program,
+  'print("😀é");\r\nlet = 1;\r\n',
+  "print(1 / 0);",
+  "fn f(n) { f(n + 1) }\nprint(f(0));",
+  "print(" + "(".repeat(2000) + "1" + ")".repeat(2000) + ");",
+];
+for (const name of await readdir(corpus)) {
+  const text = await readFile(new URL(name, corpus), "utf8");
+  for (const found of text.matchAll(/^=== .*\n([\s\S]*?)^---$/gm)) programs.push(found[1]);
+}
+const native = JSON.parse(
+  execFileSync("cargo", ["run", "--quiet", "--locked", "-p", "calc-web", "--example", "native"], {
+    cwd: fileURLToPath(new URL("../..", import.meta.url)),
+    input: JSON.stringify(programs),
+    maxBuffer: 64 * 1024 * 1024,
+  }),
+);
+programs.forEach((text, index) => {
+  const problems = check(text).map(({ code, message, warning, start, end }) => ({
+    code, message, warning, start, end,
+  }));
+  const { output, error, start, end } = compile(text);
+  assert.deepEqual({ problems, output, error, start, end }, native[index], JSON.stringify(text));
+});
+
+console.log(`the browser server answers as expected, and ${programs.length} programs as natively`);
