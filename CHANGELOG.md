@@ -8,6 +8,8 @@ releases is described in [CONTRIBUTING.md](CONTRIBUTING.md#changelog).
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-04
+
 ### Added
 
 - Helpers for the code of a language in `langmeld::kit` (`langmeld_ide::kit`): `source_map` (`Origin` and
