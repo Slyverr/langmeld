@@ -105,7 +105,7 @@ fn main() -> std::process::ExitCode {
 | Command | Does |
 |---------|------|
 | `check [PATH]... [--format text\|json]` | Parses the files with the language's extensions, binds their names across them and the files they import, runs your checks, and shows every problem |
-| `test [--corpus DIR] [--update]` | Runs the corpus files in `corpus/` |
+| `test [--stage NAME] [--corpus DIR] [--update]` | Runs the corpus files in `corpus/`, or with `--stage`, those of a stage in `stages/NAME` |
 | `explain CODE` | Explains a code of Langmeld or of yours |
 | `lsp` | With the `lsp` feature: serves the language to editors, with your checks and the `editor` block of the grammar (`App::new(syntax::loaded())` brings it with the language); see [Editor support](editor-support.md) |
 
@@ -113,6 +113,39 @@ A command ends with exit code 0 when all is well, 1 when it found problems and s
 them, and 2 when it could not do its work. `--format json` writes one JSON object with the
 count of files, errors and warnings and every diagnostic with its code, message, place,
 labels, notes and fixes, which editors and CI scripts can read.
+
+## Snapshots of later stages
+
+The corpus checks trees. To check what comes after the parser in the same way, such as the
+IR a language lowers to or what a program prints, add a stage that gives it as text:
+
+```rust,ignore
+App::new(syntax::loaded())
+    .standard()
+    .stage("ir", |file, parsed| {
+        let ir = lower(file, parsed)?; // `Err` holds diagnostics
+        Ok(format!("{ir:#?}"))
+    })
+    .run()
+```
+
+`test --stage ir` runs the cases in `stages/ir/`, written like corpus files, and
+`--update` writes what the stage gives. A case of a file with problems expects them, one
+`! CODE start..end message` per line.
+
+## On the web
+
+`langmeld package web` writes a `web` folder with a WebAssembly crate and a playground
+page. Build it and serve the page:
+
+```sh
+langmeld package web
+bash web/build.sh                      # needs wasm-pack
+python3 -m http.server -d web/www
+```
+
+The module exports `check` and `compile`, with TypeScript types, and a `LanguageServer`
+that `www/worker.js` runs in a web worker. The files are yours to change.
 
 ## Programs of one language
 

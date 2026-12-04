@@ -7,7 +7,7 @@ use langmeld::bind::Project;
 use langmeld::cli::clap::{Arg, ArgMatches, Command, value_parser};
 use langmeld::cli::{App, Failure, line, read, report};
 use langmeld::project::DiskFiles;
-use langmeld::{FileId, SourceFile, parse};
+use langmeld::{Diagnostic, FileId, Parse, SourceFile, parse};
 
 use crate::checks::divisions_by_zero;
 use crate::interp::{self, EXPLANATIONS};
@@ -27,6 +27,22 @@ fn run_source(source: &SourceFile) -> Result<(), Failure> {
         report(files, std::slice::from_ref(&*problem));
         Failure::Found
     })
+}
+
+/// What a program shows, which `test --stage output` checks.
+fn output_of(source: &SourceFile, parsed: &Parse) -> Result<String, Vec<Diagnostic>> {
+    let Some(program) = File::cast(parsed.syntax()) else {
+        return Ok(String::new());
+    };
+    let mut shown = String::new();
+    let ended = interp::run(&program, source.id(), &mut |line| {
+        shown.push_str(line);
+        shown.push('\n');
+    });
+    match ended {
+        Ok(()) => Ok(shown),
+        Err(problem) => Err(vec![*problem]),
+    }
 }
 
 fn run_command(matches: &ArgMatches) -> Result<(), Failure> {
@@ -72,6 +88,7 @@ pub fn app() -> App<'static> {
         .about("Calc, a small calculator language built with Langmeld")
         .check_with(divisions_by_zero)
         .standard()
+        .stage("output", output_of)
         .command(
             Command::new("run")
                 .about("Run a Calc file and show what it shows")

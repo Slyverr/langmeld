@@ -1,0 +1,16 @@
+=== arithmetic keeps its order
+1 + 2 * 3;
+---
+7
+
+=== a function is called
+fn double(n) { n + n }
+double(4);
+---
+8
+
+=== dividing by zero stops the program
+let none = 0;
+1 / none;
+---
+! CALC002 14..22 division by zero

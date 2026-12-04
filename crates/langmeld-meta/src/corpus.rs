@@ -214,10 +214,16 @@ pub struct CaseResult {
 
 /// Runs the cases against a language.
 pub fn run(language: &Language, cases: Vec<Case>) -> Vec<CaseResult> {
+    run_with(cases, |source| actual(language, source))
+}
+
+/// Runs the cases against anything that gives a text for a source, such as a stage of
+/// a language after its parser.
+pub fn run_with(cases: Vec<Case>, actual: impl Fn(&str) -> String) -> Vec<CaseResult> {
     cases
         .into_iter()
         .map(|case| {
-            let actual = actual(language, &case.source);
+            let actual = actual(&case.source);
             let same = actual == case.expected;
             let outcome = match (same, case.expected_failure) {
                 (true, false) => Outcome::Passed,
