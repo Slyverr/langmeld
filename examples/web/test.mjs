@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-import init, { CalcServer } from "./www/pkg/calc_web.js";
+import init, { CalcServer, run } from "./www/pkg/calc_web.js";
 
 await init({ module_or_path: await readFile(new URL("./www/pkg/calc_web_bg.wasm", import.meta.url)) });
 const server = new CalcServer();
@@ -37,4 +37,10 @@ const [completion] = send({
   params: { textDocument: { uri }, position: { line: 3, character: 2 } },
 });
 assert.ok(completion.result.some((item) => item.label === "let"), JSON.stringify(completion));
+// A runtime error points at its source, counted as the page counts text.
+const program = 'print("😀");\nprint(1 + nope);\n';
+const ran = run(program);
+assert.equal(ran.output, "😀\n");
+assert.equal(program.slice(ran.start, ran.end), "nope", ran.error);
+
 console.log("the browser server answers as expected");
