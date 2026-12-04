@@ -135,6 +135,11 @@ pub fn terminated() -> Lexer {
 
 /// Strings with holes between `open` and `}`.
 pub fn interpolating(open: &str) -> Lexer {
+    interpolating_closed(open, "}")
+}
+
+/// Strings with holes between `open` and `close`.
+pub fn interpolating_closed(open: &str, close: &str) -> Lexer {
     let parts = StringParts {
         start: STR_START,
         text: STR_TEXT,
@@ -142,7 +147,7 @@ pub fn interpolating(open: &str) -> Lexer {
         hole_open: HOLE_OPEN,
         hole_close: HOLE_CLOSE,
     };
-    let preset = double_quoted().interpolation(Interpolation::new(open, "}", parts));
+    let preset = double_quoted().interpolation(Interpolation::new(open, close, parts));
     let mut specs = puncts();
     specs.extend([
         TokenSpec::regex(WS, "whitespace", r"[ \t\r\n]+").skip(),

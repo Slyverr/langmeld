@@ -858,3 +858,133 @@ fn an_empty_interpolation_delimiter_is_refused() {
         );
     }
 }
+
+#[test]
+fn raw_strings_exist_only_when_enabled() {
+    assert_eq!(
+        significant(&c_like(), r#"r"a""#),
+        ["IDENT r", r#"STRING "a""#]
+    );
+    let lexer = Lexer::builder()
+        .tokens([
+            TokenSpec::regex(WS, "whitespace", r"[ \t\r\n]+").skip(),
+            TokenSpec::preset(IDENT, "identifier", Preset::Ident(IdentStyle::Ascii)),
+            TokenSpec::preset(STRING, "string", Preset::String(double_quoted().raw(true))),
+        ])
+        .build()
+        .expect("valid");
+    assert_eq!(
+        significant(&lexer, r#"r"a\" x"#),
+        [r#"STRING r"a\""#, "IDENT x"]
+    );
+}
+
+#[test]
+fn escapes_keep_a_string_going_only_outside_raw_strings() {
+    assert_eq!(significant(&c_like(), r#""a\"b""#), [r#"STRING "a\"b""#]);
+}
+
+#[test]
+fn character_literals_hold_exactly_one_character() {
+    let lexer = c_like();
+    for ok in [r"'a'", r"'\n'", r"'\''", r"'\u{41}'", r"'\u{4_1}'"] {
+        assert_eq!(lex_errors(&lexer, ok), Vec::<String>::new(), "{ok}");
+    }
+    for bad in ["''", "'ab'"] {
+        assert!(!lex_errors(&lexer, bad).is_empty(), "{bad}");
+    }
+}
+
+#[test]
+fn block_comments_nest_only_when_asked() {
+    assert_eq!(significant(&c_like(), "/* a /* b */ c */ x"), ["IDENT x"]);
+    let flat = Lexer::builder()
+        .tokens([
+            TokenSpec::regex(WS, "whitespace", r"[ \t\r\n]+").skip(),
+            TokenSpec::block_comment(BLOCK_COMMENT, "/*", "*/"),
+            TokenSpec::preset(IDENT, "identifier", Preset::Ident(IdentStyle::Ascii)),
+        ])
+        .build()
+        .expect("valid");
+    assert_eq!(
+        significant(&flat, "/* a /* b */ c x"),
+        ["IDENT c", "IDENT x"]
+    );
+}
+
+#[test]
+fn a_keyword_beats_an_identifier_of_the_same_length() {
+    assert_eq!(
+        significant(&c_like(), "let letter"),
+        ["LET_KW let", "IDENT letter"]
+    );
+}
+
+#[test]
+fn the_earlier_token_wins_a_tie_of_equal_length_and_rank() {
+    let lexer = Lexer::builder()
+        .tokens([
+            TokenSpec::regex(SyntaxKind(500), "first", "a+"),
+            TokenSpec::regex(SyntaxKind(501), "second", "a+"),
+        ])
+        .build()
+        .expect("valid");
+    let lexed = lex(&lexer, "aa");
+    assert_eq!(lexed.tokens.len(), 1);
+    assert_eq!(lexed.tokens[0].kind, SyntaxKind(500));
+}
+
+#[test]
+fn whitespace_stops_before_a_line_end_when_lines_matter() {
+    assert_eq!(
+        significant(&terminated(), "x  \n  y"),
+        ["IDENT x", "NEWLINE \n", "IDENT y"]
+    );
+    assert_eq!(
+        significant(&terminated(), "x\n y"),
+        ["IDENT x", "NEWLINE \n", "IDENT y"]
+    );
+}
+
+#[test]
+fn a_hole_ends_at_its_own_closing_bracket() {
+    assert_eq!(
+        significant(&interpolating("${"), r#""${ {a} }""#),
+        [
+            r#"STR_START ""#,
+            "HOLE_OPEN ${",
+            "L_BRACE {",
+            "IDENT a",
+            "R_BRACE }",
+            "HOLE_CLOSE }",
+            r#"STR_END ""#,
+        ]
+    );
+    assert_eq!(
+        significant(&interpolating_closed("$(", ")"), r#""$(f(a)) z""#),
+        [
+            r#"STR_START ""#,
+            "HOLE_OPEN $(",
+            "IDENT f",
+            "L_PAREN (",
+            "IDENT a",
+            "R_PAREN )",
+            "HOLE_CLOSE )",
+            "STR_TEXT  z",
+            r#"STR_END ""#,
+        ]
+    );
+    assert_eq!(
+        significant(&interpolating_closed("@[", "]"), r#""@[a[b]]""#),
+        [
+            r#"STR_START ""#,
+            "HOLE_OPEN @[",
+            "IDENT a",
+            "L_BRACK [",
+            "IDENT b",
+            "R_BRACK ]",
+            "HOLE_CLOSE ]",
+            r#"STR_END ""#,
+        ]
+    );
+}

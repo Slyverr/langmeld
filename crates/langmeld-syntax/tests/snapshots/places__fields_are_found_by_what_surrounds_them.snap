@@ -1,0 +1,44 @@
+---
+source: crates/langmeld-syntax/tests/places.rs
+expression: describe(language.schema())
+---
+union Value = Var | Neg | Add | Index | Call
+Add
+  lhs: Value One, after - skip 0 before -
+  operator: + One, after - skip 0 before -
+  rhs: Value One, after - skip 1 before -
+Again
+  one: Name One, after ; skip 0 before -
+  two: Name One, after ; skip 1 before -
+Call
+  operand: Name One, after - skip 0 before -
+Cut
+  first: Name Optional, after cut skip 0 before ;
+  second: Name One, after ; skip 0 before -
+Either
+  x: Name Optional, nowhere
+  y: Name Optional, nowhere
+  z: Name One, nowhere
+File
+Index
+  operand: Value One, after - skip 0 before -
+  at: Value One, after [ skip 0 before -
+Listed
+  items: Name Many, after list skip 0 before end
+  tail: Name One, after end skip 0 before -
+Look
+  word: yes | no Optional, after look skip 0 before -
+  last: Name One, after look skip 0 before -
+Name
+Neg
+  operator: - One, after - skip 0 before -
+  operand: Value One, after - skip 0 before -
+Pair
+  left: Name One, after pair skip 0 before -
+  right: Name One, after pair skip 1 before -
+Split
+  v: Name Many, after split skip 0 before -
+Var
+  name: ident One, after - skip 0 before -
+Words
+  w: Name Many, after words skip 0 before -
