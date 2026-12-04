@@ -10,7 +10,7 @@ releases is described in [CONTRIBUTING.md](CONTRIBUTING.md#changelog).
 
 ### Added
 
-- Helpers for the code of a language in `langmeld_ide::kit`: `source_map` (`Origin` and
+- Helpers for the code of a language in `langmeld::kit` (`langmeld_ide::kit`): `source_map` (`Origin` and
   `Located`, with UTF-16 offsets for web pages), `lower` (`Lower`, which turns a tree into
   a language's own types and collects every problem, `LM-K001`) and `literal` (whole
   numbers, fractions, texts and durations, `LM-K002`).
@@ -18,7 +18,6 @@ releases is described in [CONTRIBUTING.md](CONTRIBUTING.md#changelog).
   marks where a runtime error is.
 - `langmeld package web` writes a WebAssembly crate for a language, which exports `check`,
   `compile` and the language server for a web worker, and a playground page for it.
-- `langmeld::kit` has `source_map`, `lower` and `literal`.
 - Stages of a language: `App::stage` and `test --stage NAME` check what a step after the
   parser gives, such as its IR or what a program prints, with the corpus files in
   `stages/NAME`. `langmeld_meta::corpus::run_with` runs cases against any such step.
