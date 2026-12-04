@@ -1,0 +1,27 @@
+[package]
+name = "{{name}}-web"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+{{name}} = { path = "..", default-features = false }
+langmeld = { {{source}}, features = ["kit", "lsp"] }
+wasm-bindgen = "0.2"
+
+# The compiler emits these instructions, so wasm-opt must accept them.
+[package.metadata.wasm-pack.profile.release]
+wasm-opt = ["-Os", "--enable-bulk-memory", "--enable-nontrapping-float-to-int"]
+
+# Small downloads matter more here than speed.
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+
+# A project of its own, so that it builds apart from the language.
+[workspace]

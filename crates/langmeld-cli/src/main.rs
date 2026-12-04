@@ -14,6 +14,7 @@ mod project;
 mod serve;
 mod test;
 mod vscode;
+mod web;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -53,7 +54,7 @@ enum Command {
         #[arg(long, hide = true)]
         stdio: bool,
     },
-    /// Make packages for editors.
+    /// Make packages for editors and the web.
     #[command(subcommand)]
     Package(Package),
     /// Add to a language project: a rule, or a handler of a node.
@@ -108,6 +109,16 @@ enum Package {
         /// Make the extension for `.langmeld` files themselves.
         #[arg(long)]
         langmeld: bool,
+    },
+    /// A WebAssembly crate and a playground page, in the `web` folder of a language
+    /// library.
+    Web {
+        /// The folder of a language library, or its `.langmeld` file.
+        #[arg(default_value = ".")]
+        path: PathBuf,
+        /// Depend on a checkout of Langmeld instead of a release.
+        #[arg(long, hide = true)]
+        langmeld_path: Option<String>,
     },
 }
 
@@ -179,6 +190,10 @@ fn main() -> ExitCode {
             out,
             langmeld,
         })) => finish(vscode::run(&path, out.as_deref(), langmeld)),
+        Some(Command::Package(Package::Web {
+            path,
+            langmeld_path,
+        })) => finish(web::run(&path, langmeld_path.as_deref())),
         Some(Command::Generate(Addition::Rule { name, path })) => {
             finish(generate::rule(&name, path.as_deref()))
         }

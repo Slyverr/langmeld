@@ -97,7 +97,7 @@ pub mod ide {
 /// Help with what a language does with its trees.
 #[cfg(feature = "kit")]
 pub mod kit {
-    pub use langmeld_ide::kit::interp;
+    pub use langmeld_ide::kit::{interp, literal, lower, source_map};
 }
 
 /// Includes the types that [`build::generate`] wrote, inside a module:
