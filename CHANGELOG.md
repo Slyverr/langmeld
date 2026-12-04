@@ -8,6 +8,13 @@ releases is described in [CONTRIBUTING.md](CONTRIBUTING.md#changelog).
 
 ## [Unreleased]
 
+### Added
+
+- Helpers for the code of a language in `langmeld_ide::kit`: `source_map` (`Origin` and
+  `Located`, with UTF-16 offsets for web pages), `lower` (`Lower`, which turns a tree into
+  a language's own types and collects every problem, `LM-K001`) and `literal` (whole
+  numbers, fractions, texts and durations, `LM-K002`).
+
 ## [0.7.0] - 2026-11-27
 
 ### Added

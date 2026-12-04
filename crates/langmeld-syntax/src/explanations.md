@@ -394,3 +394,16 @@ A file is too large for the language server.
 The server parses the whole text of a file after every change, so it stops at 16 MiB (a
 program that serves a language can change that) and shows no other problem for the file
 until it is smaller. Split the file into smaller ones.
+
+## LM-K001
+A part of the tree that the code of a language needs is not there.
+
+A tree of broken source can lack parts the grammar requires. Fix the syntax errors in the
+same place first; the language reports this when it turns the tree into its own types.
+
+## LM-K002
+A literal cannot be read.
+
+A number may be too large or hold a character that is not a digit, a text may have a wrong
+escape or no closing quote, and a duration must end with `ns`, `us`, `ms`, `s`, `m` or
+`h`. The problem points at the part of the literal that is wrong.

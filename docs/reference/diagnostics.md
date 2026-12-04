@@ -107,6 +107,13 @@ Found by binding, from the `bind` block of a language, in the files of a project
 | `LM-B004` | A name is defined and nothing uses it (a warning, which a language asks for) |
 | `LM-B005` | A member is named that what it belongs to does not have (reported by the language's code) |
 
+## Problems from the helper kit
+
+| Code | Meaning |
+|---|---|
+| `LM-K001` | A part the language needs from the tree is missing, usually after a syntax error |
+| `LM-K002` | A literal (number, text or duration) cannot be read |
+
 ## Problems in `langmeld.toml`
 
 | Code | Meaning |
