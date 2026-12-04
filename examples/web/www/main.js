@@ -1,3 +1,5 @@
+import init, { run } from "./pkg/calc_web.js";
+
 // A small client of the protocol between Monaco and the server in the worker.
 const PROGRAM = `// Errors show as you type. Try Ctrl+Space on an empty line.
 fn square(n) {
@@ -132,6 +134,28 @@ window.require(["vs/editor/editor.main"], async () => {
     },
     releaseDocumentSemanticTokens() {},
   });
+
+  // Runs the program after each change and marks where it stopped.
+  await init();
+  const evaluate = () => {
+    const result = run(model.getValue());
+    const { output, error, start, end } = result;
+    result.free();
+    document.getElementById("output").textContent = output + error;
+    const from = model.getPositionAt(start);
+    const to = model.getPositionAt(end);
+    const marker = {
+      startLineNumber: from.lineNumber,
+      startColumn: from.column,
+      endLineNumber: to.lineNumber,
+      endColumn: to.column,
+      message: error,
+      severity: monaco.MarkerSeverity.Error,
+    };
+    monaco.editor.setModelMarkers(model, "calc-run", error ? [marker] : []);
+  };
+  evaluate();
+  model.onDidChangeContent(evaluate);
 
   notify("textDocument/didOpen", {
     textDocument: { uri, languageId: "calc", version: model.getVersionId(), text: model.getValue() },

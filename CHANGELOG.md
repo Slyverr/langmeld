@@ -14,6 +14,8 @@ releases is described in [CONTRIBUTING.md](CONTRIBUTING.md#changelog).
   `Located`, with UTF-16 offsets for web pages), `lower` (`Lower`, which turns a tree into
   a language's own types and collects every problem, `LM-K001`) and `literal` (whole
   numbers, fractions, texts and durations, `LM-K002`).
+- The Calc page in the browser runs the program as you type, shows what it prints and
+  marks where a runtime error is.
 
 ## [0.7.0] - 2026-11-27
 
