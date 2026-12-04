@@ -71,7 +71,9 @@ proptest! {
     /// and nothing else is reported that was not.
     #[test]
     fn a_rename_that_is_allowed_changes_no_meaning(
-        text in program(),
+        // The last line makes sure there is always something to rename.
+        text in (program(), prop::sample::select(NAMES.to_vec()))
+            .prop_map(|(text, name)| format!("{text}\nlet {name} = 1;")),
         which in 0..16usize,
         new in prop::sample::select(vec!["a", "b", "c", "d", "e", "let", "9"]),
     ) {
@@ -80,7 +82,6 @@ proptest! {
         let file = project.set("a", text.clone()).expect("small");
         let bindings = project.bind();
         let definitions = bindings.definitions();
-        prop_assume!(!definitions.is_empty());
         let target = &definitions[which % definitions.len()];
         let Ok(mut edits) = project.rename(&bindings, file, target.range.start(), new) else {
             return Ok(());
