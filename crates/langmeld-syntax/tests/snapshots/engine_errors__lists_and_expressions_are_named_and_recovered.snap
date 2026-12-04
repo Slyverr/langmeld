@@ -1,0 +1,23 @@
+---
+source: crates/langmeld-syntax/tests/engine_errors.rs
+expression: "report(grammar,\n&[\"[1, = 2]\", \"[= ]\", \"{ a: 1, 5 b: 2 }\", \"let x = = end\", \"let x = 1 + end\",\n\"let x = 1 < 2 < 3 end\", \"let x 5 end [1]\", \"let x = 1 en [2]\", \"[1 2] let\",])"
+---
+"[1, = 2]"
+  4..5 expected a value, found `=`
+"[= ]"
+  1..2 expected a value, found `=`
+"{ a: 1, 5 b: 2 }"
+  8..9 expected a pair, found `5`
+"let x = = end"
+  8..9 expected a value, found `=`
+"let x = 1 + end"
+  12..15 expected a value, found `end`
+"let x = 1 < 2 < 3 end"
+  14..15 `<` cannot be chained; add parentheses around one of the operations
+"let x 5 end [1]"
+  6..7 expected `=`, found `5`
+"let x = 1 en [2]"
+  10..12 expected `end`, found `en`
+"[1 2] let"
+  3..4 expected `,` or `]`, found `2`
+  9..9 expected ident, found end of file
