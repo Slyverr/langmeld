@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Calc in the browser</title>
+    <title>Playground</title>
     <style>
       html, body { margin: 0; height: 100%; font-family: system-ui, sans-serif; }
       header { padding: 8px 12px; }
@@ -12,7 +12,7 @@
     </style>
   </head>
   <body>
-    <header>Calc, served by its language server in a web worker. <span id="status">Starting…</span></header>
+    <header><span id="name"></span>, served by its language server in a web worker. <span id="status">Starting…</span></header>
     <div id="editor"></div>
     <pre id="output"></pre>
     <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs/loader.js"></script>

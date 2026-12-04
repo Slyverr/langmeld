@@ -1,15 +1,7 @@
-import init, { run } from "./pkg/calc_web.js";
+import config from "./config.js";
+import init, { compile } from "./pkg/web.js";
 
 // A small client of the protocol between Monaco and the server in the worker.
-const PROGRAM = `// Errors show as you type. Try Ctrl+Space on an empty line.
-fn square(n) {
-  n * n
-}
-
-let area = square(12);
-print(area / 0);
-`;
-
 const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
 const pending = new Map();
 let requests = 0;
@@ -44,6 +36,9 @@ const toPosition = (position) => ({
   character: position.column - 1,
 });
 
+document.title = `${config.name} playground`;
+document.getElementById("name").textContent = config.name;
+
 window.require.config({ paths: { vs: "https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs" } });
 window.require(["vs/editor/editor.main"], async () => {
   const monaco = window.monaco;
@@ -51,15 +46,16 @@ window.require(["vs/editor/editor.main"], async () => {
     capabilities: { general: { positionEncodings: ["utf-16"] } },
   });
   notify("initialized", {});
-  monaco.languages.register({ id: "calc", extensions: [".calc"] });
-  const uri = "file:///main.calc";
-  const model = monaco.editor.createModel(PROGRAM, "calc", monaco.Uri.parse(uri));
+  const { id, extension, program } = config;
+  monaco.languages.register({ id, extensions: [`.${extension}`] });
+  const uri = `file:///main.${extension}`;
+  const model = monaco.editor.createModel(program, id, monaco.Uri.parse(uri));
   const textDocument = { uri };
 
   onDiagnostics = (diagnostics) => {
     monaco.editor.setModelMarkers(
       model,
-      "calc",
+      id,
       diagnostics.map((d) => ({
         ...toRange(d.range),
         message: d.message,
@@ -70,7 +66,7 @@ window.require(["vs/editor/editor.main"], async () => {
     document.getElementById("status").textContent = `${diagnostics.length} problem(s)`;
   };
 
-  monaco.languages.registerCompletionItemProvider("calc", {
+  monaco.languages.registerCompletionItemProvider(id, {
     async provideCompletionItems(_, position) {
       const items = await request("textDocument/completion", {
         textDocument,
@@ -97,21 +93,21 @@ window.require(["vs/editor/editor.main"], async () => {
     selectionRange: toRange(s.selectionRange),
     children: (s.children ?? []).map(symbol),
   });
-  monaco.languages.registerDocumentSymbolProvider("calc", {
+  monaco.languages.registerDocumentSymbolProvider(id, {
     async provideDocumentSymbols() {
       const symbols = await request("textDocument/documentSymbol", { textDocument });
       return (symbols ?? []).map(symbol);
     },
   });
 
-  monaco.languages.registerFoldingRangeProvider("calc", {
+  monaco.languages.registerFoldingRangeProvider(id, {
     async provideFoldingRanges() {
       const folds = await request("textDocument/foldingRange", { textDocument });
       return (folds ?? []).map((f) => ({ start: f.startLine + 1, end: f.endLine + 1 }));
     },
   });
 
-  monaco.languages.registerSelectionRangeProvider("calc", {
+  monaco.languages.registerSelectionRangeProvider(id, {
     async provideSelectionRanges(_, positions) {
       const found = await request("textDocument/selectionRange", {
         textDocument,
@@ -126,7 +122,7 @@ window.require(["vs/editor/editor.main"], async () => {
   });
 
   const legend = started.capabilities.semanticTokensProvider.legend;
-  monaco.languages.registerDocumentSemanticTokensProvider("calc", {
+  monaco.languages.registerDocumentSemanticTokensProvider(id, {
     getLegend: () => legend,
     async provideDocumentSemanticTokens() {
       const tokens = await request("textDocument/semanticTokens/full", { textDocument });
@@ -138,7 +134,7 @@ window.require(["vs/editor/editor.main"], async () => {
   // Runs the program after each change and marks where it stopped.
   await init();
   const evaluate = () => {
-    const result = run(model.getValue());
+    const result = compile(model.getValue());
     const { output, error, start, end } = result;
     result.free();
     document.getElementById("output").textContent = output + error;
@@ -152,13 +148,13 @@ window.require(["vs/editor/editor.main"], async () => {
       message: error,
       severity: monaco.MarkerSeverity.Error,
     };
-    monaco.editor.setModelMarkers(model, "calc-run", error ? [marker] : []);
+    monaco.editor.setModelMarkers(model, "run", error ? [marker] : []);
   };
   evaluate();
   model.onDidChangeContent(evaluate);
 
   notify("textDocument/didOpen", {
-    textDocument: { uri, languageId: "calc", version: model.getVersionId(), text: model.getValue() },
+    textDocument: { uri, languageId: id, version: model.getVersionId(), text: model.getValue() },
   });
   model.onDidChangeContent((event) => {
     notify("textDocument/didChange", {

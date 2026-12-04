@@ -2,10 +2,10 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-import init, { CalcServer, run } from "./www/pkg/calc_web.js";
+import init, { check, compile, LanguageServer } from "./www/pkg/web.js";
 
-await init({ module_or_path: await readFile(new URL("./www/pkg/calc_web_bg.wasm", import.meta.url)) });
-const server = new CalcServer();
+await init({ module_or_path: await readFile(new URL("./www/pkg/web_bg.wasm", import.meta.url)) });
+const server = new LanguageServer();
 const send = (message) =>
   server.handle(JSON.stringify({ jsonrpc: "2.0", ...message })).map((reply) => JSON.parse(reply));
 const uri = "file:///main.calc";
@@ -39,8 +39,11 @@ const [completion] = send({
 assert.ok(completion.result.some((item) => item.label === "let"), JSON.stringify(completion));
 // A runtime error points at its source, counted as the page counts text.
 const program = 'print("😀");\nprint(1 + nope);\n';
-const ran = run(program);
+const ran = compile(program);
 assert.equal(ran.output, "😀\n");
 assert.equal(program.slice(ran.start, ran.end), "nope", ran.error);
+
+const [found] = check("let = 1;");
+assert.equal(found.code, "LM-P001");
 
 console.log("the browser server answers as expected");

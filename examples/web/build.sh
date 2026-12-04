@@ -7,5 +7,5 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$root"
 cargo build -p calc-web --release --target wasm32-unknown-unknown --locked
-wasm-bindgen --target web --out-dir examples/web/www/pkg \
+wasm-bindgen --target web --out-dir examples/web/www/pkg --out-name web \
   target/wasm32-unknown-unknown/release/calc_web.wasm

@@ -1,0 +1,128 @@
+//! `langmeld package web`: a WebAssembly crate and a playground page for a language.
+
+use std::path::Path;
+
+use langmeld_cli::{Failure, line, read};
+use langmeld_meta::{Source, load_language};
+use serde_json::json;
+
+use crate::project;
+
+/// The `name` in the `[package]` table of a `Cargo.toml`.
+fn package_name(manifest: &str) -> Option<&str> {
+    let mut package = false;
+    for line in manifest.lines().map(str::trim) {
+        if line.starts_with('[') {
+            package = line == "[package]";
+        } else if package
+            && let Some((key, value)) = line.split_once('=')
+            && key.trim() == "name"
+        {
+            return value.trim().strip_prefix('"')?.split('"').next();
+        }
+    }
+    None
+}
+
+/// Writes the web package of the language library at `path` into its `web` folder.
+/// Files that are there already are kept, since they are meant to be changed.
+pub(crate) fn run(path: &Path, local: Option<&str>) -> Result<(), Failure> {
+    let found = project::find(path).map_err(project::Refused::failure)?;
+    let loaded = load_language(Source::path(&found.root).generic()).map_err(|error| {
+        langmeld_cli::error_line(error.rendered().trim_end());
+        Failure::Found
+    })?;
+    let manifest = read(&found.dir.join("Cargo.toml"))?;
+    let package = package_name(&manifest).ok_or_else(|| {
+        Failure::Unable(
+            "the `Cargo.toml` of the project names no package; run this in a language \
+             library, such as one `langmeld init` writes"
+                .to_owned(),
+        )
+    })?;
+    let language = loaded.language.name();
+    let extension = loaded.language.extensions().next().unwrap_or("txt");
+    let program = std::fs::read_to_string(found.dir.join(format!("examples/hello.{extension}")))
+        .unwrap_or_default();
+    let interpreter = std::fs::read_to_string(found.dir.join("src/interp.rs"))
+        .is_ok_and(|text| text.contains("pub fn run(file: &File"));
+    let evaluate = if interpreter {
+        include_str!("../templates/web/evaluate_run.rs")
+    } else {
+        include_str!("../templates/web/evaluate_tree.rs")
+    };
+    let source = match local {
+        Some(path) => format!("path = {}", json!(path.replace('\\', "/"))),
+        None => format!("version = \"{}\"", env!("CARGO_PKG_VERSION")),
+    };
+    let fill = |template: &str| {
+        template
+            .replace("{{evaluate}}", evaluate)
+            .replace("{{name}}", package)
+            .replace("{{crate}}", &package.replace('-', "_"))
+            .replace("{{Name}}", language)
+            .replace("{{extension}}", extension)
+            .replace("{{source}}", &source)
+    };
+    let config = json!({
+        "id": language.to_lowercase(),
+        "name": language,
+        "extension": extension,
+        "program": program,
+    });
+    let files = [
+        (
+            "Cargo.toml",
+            fill(include_str!("../templates/web/Cargo.toml.template")),
+        ),
+        ("src/lib.rs", fill(include_str!("../templates/web/lib.rs"))),
+        (
+            "build.sh",
+            include_str!("../templates/web/build.sh").to_owned(),
+        ),
+        (
+            "README.md",
+            fill(include_str!("../templates/web/README.md")),
+        ),
+        (
+            ".gitignore",
+            include_str!("../templates/web/gitignore.template").to_owned(),
+        ),
+        (
+            "www/index.html",
+            include_str!("../templates/web/www/index.html").to_owned(),
+        ),
+        (
+            "www/main.js",
+            include_str!("../templates/web/www/main.js").to_owned(),
+        ),
+        (
+            "www/worker.js",
+            include_str!("../templates/web/www/worker.js").to_owned(),
+        ),
+        (
+            "www/config.js",
+            format!("// What the playground opens with.\nexport default {config:#};\n"),
+        ),
+    ];
+    let out = found.dir.join("web");
+    for (name, text) in files {
+        let path = out.join(name);
+        if path.exists() {
+            line(&format!("Kept {}.", project::shown(&path)));
+            continue;
+        }
+        let unable =
+            |problem: std::io::Error| Failure::Unable(format!("{}: {problem}", path.display()));
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent).map_err(unable)?;
+        }
+        std::fs::write(&path, text).map_err(unable)?;
+    }
+    line(&format!(
+        "Wrote the web package to {0}. To try it:\n\n    bash {0}/build.sh\n    \
+         python3 -m http.server -d {0}/www",
+        project::shown(&out)
+    ));
+    Ok(())
+}

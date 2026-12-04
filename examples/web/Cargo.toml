@@ -13,8 +13,7 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 calc = { path = "../calc", default-features = false }
-langmeld = { workspace = true, features = ["lsp"] }
-langmeld-ide.workspace = true
+langmeld = { workspace = true, features = ["kit", "lsp"] }
 wasm-bindgen.workspace = true
 
 # The code that `wasm-bindgen` writes uses `unsafe` to talk to JavaScript, so this

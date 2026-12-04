@@ -1,5 +1,5 @@
 // Runs the language server: messages in, replies out.
-import init, { CalcServer } from "./pkg/calc_web.js";
+import init, { LanguageServer } from "./pkg/web.js";
 
 const waiting = [];
 let server;
@@ -13,6 +13,6 @@ const handle = (message) => {
 onmessage = (event) => (server ? handle(event.data) : waiting.push(event.data));
 
 init().then(() => {
-  server = new CalcServer();
+  server = new LanguageServer();
   waiting.splice(0).forEach(handle);
 });
