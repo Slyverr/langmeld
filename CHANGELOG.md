@@ -8,6 +8,12 @@ releases is described in [CONTRIBUTING.md](CONTRIBUTING.md#changelog).
 
 ## [Unreleased]
 
+### Fixed
+
+- A field written in more than one alternative of a choice, such as
+  `"a" v:ident | "b" v:ident`, is found in each of them, or in none when no place holds for
+  all.
+
 ## [0.8.0] - 2026-12-04
 
 ### Added

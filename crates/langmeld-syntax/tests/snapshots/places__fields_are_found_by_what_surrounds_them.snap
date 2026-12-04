@@ -19,6 +19,8 @@ Either
   x: Name Optional, nowhere
   y: Name Optional, nowhere
   z: Name One, nowhere
+Either2
+  v: Name Many, nowhere
 File
 Index
   operand: Value One, after - skip 0 before -
@@ -38,6 +40,8 @@ Pair
   right: Name One, after pair skip 1 before -
 Split
   v: Name Many, after split skip 0 before -
+Twice
+  v: Name Many, after - skip 0 before -
 Var
   name: ident One, after - skip 0 before -
 Words
