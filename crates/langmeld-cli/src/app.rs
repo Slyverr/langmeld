@@ -13,10 +13,12 @@ use langmeld_ide::{ProjectFileKind, Server, StdioTransport};
 use langmeld_meta::Editor;
 use langmeld_syntax::{Diagnostic, Parse, SourceFile, explain};
 
+use crate::testing::run_stage;
 use crate::{Failure, Format, check_files_with, line, run_corpus};
 
 type Run<'l> = Box<dyn Fn(&ArgMatches) -> Result<(), Failure> + 'l>;
 type Host<'l> = Box<dyn Fn(&SourceFile, &Parse) -> Vec<Diagnostic> + 'l>;
+pub(crate) type Stage<'l> = dyn Fn(&SourceFile, &Parse) -> Result<String, Vec<Diagnostic>> + 'l;
 
 /// The language's checks, shown by editors on files that parse without problems, and
 /// its way of resolving names.
@@ -49,7 +51,7 @@ impl langmeld_ide::LanguageHooks for Checks<'_, '_> {
 /// | Command | What it does |
 /// |---------|--------------|
 /// | `check [PATHS]` | parses files, runs the language's own checks and shows every problem; `--format json` writes one JSON object instead |
-/// | `test` | runs the corpus files of the language, `--corpus` says where, `--update` rewrites what failing cases expect |
+/// | `test` | runs the corpus files of the language, `--corpus` says where, `--update` rewrites what failing cases expect, `--stage` checks a [stage](Self::stage) instead of the trees |
 /// | `explain CODE` | says what a diagnostic code means and how to solve it |
 /// | `lsp` | serves the language to editors on standard input and output (with the `lsp` feature) |
 ///
@@ -67,6 +69,7 @@ pub struct App<'l> {
     #[cfg(feature = "lsp")]
     project_files: Vec<ProjectFileKind>,
     explanations: BTreeMap<String, String>,
+    stages: BTreeMap<String, Box<Stage<'l>>>,
 }
 
 impl<'l> App<'l> {
@@ -87,6 +90,7 @@ impl<'l> App<'l> {
             #[cfg(feature = "lsp")]
             project_files: Vec::new(),
             explanations: BTreeMap::new(),
+            stages: BTreeMap::new(),
         }
     }
 
@@ -173,6 +177,28 @@ impl<'l> App<'l> {
         self
     }
 
+    /// A stage after the parser, such as `ir` or `output`, that `test --stage NAME`
+    /// checks with the corpus files in `stages/NAME`. It gets files that parse without
+    /// problems and gives the text that a case expects, or its own problems.
+    ///
+    /// ```no_run
+    /// # fn language() -> langmeld_syntax::Language { unimplemented!() }
+    /// # let language = language();
+    /// langmeld_cli::App::new(&language)
+    ///     .standard()
+    ///     .stage("ir", |file, _parsed| Ok(format!("{} bytes", file.text().len())))
+    ///     .run();
+    /// ```
+    #[must_use]
+    pub fn stage(
+        mut self,
+        name: impl Into<String>,
+        stage: impl Fn(&SourceFile, &Parse) -> Result<String, Vec<Diagnostic>> + 'l,
+    ) -> Self {
+        self.stages.insert(name.into(), Box::new(stage));
+        self
+    }
+
     fn standard_commands() -> Vec<Command> {
         let check = Command::new("check")
             .about("Check files and show their problems")
@@ -196,8 +222,13 @@ impl<'l> App<'l> {
                 Arg::new("corpus")
                     .long("corpus")
                     .value_parser(value_parser!(PathBuf))
-                    .default_value("corpus")
-                    .help("The folder of corpus files"),
+                    .help("The folder of corpus files [default: corpus, or stages/NAME]"),
+            )
+            .arg(
+                Arg::new("stage")
+                    .long("stage")
+                    .value_name("NAME")
+                    .help("Check what a stage of the language gives, not the trees"),
             )
             .arg(
                 Arg::new("update")
@@ -266,10 +297,27 @@ impl<'l> App<'l> {
     }
 
     fn test(&self, matches: &ArgMatches) -> Result<(), Failure> {
-        let folder = matches
-            .get_one::<PathBuf>("corpus")
-            .map_or(Path::new("corpus"), PathBuf::as_path);
-        run_corpus(self.served.language(), folder, matches.get_flag("update"))
+        let corpus = matches.get_one::<PathBuf>("corpus");
+        let (language, update) = (self.served.language(), matches.get_flag("update"));
+        let Some(name) = matches.get_one::<String>("stage") else {
+            let folder = corpus.map_or(Path::new("corpus"), PathBuf::as_path);
+            return run_corpus(language, folder, update);
+        };
+        let stage = self.stages.get(name).ok_or_else(|| {
+            let known: Vec<_> = self.stages.keys().map(String::as_str).collect();
+            Failure::Unable(if known.is_empty() {
+                format!("there is no stage `{name}`; this program has no stages")
+            } else {
+                format!(
+                    "there is no stage `{name}`; the stages are: {}",
+                    known.join(", ")
+                )
+            })
+        })?;
+        let folder = corpus
+            .cloned()
+            .unwrap_or_else(|| Path::new("stages").join(name));
+        run_stage(language, stage, &folder, update)
     }
 
     fn explain(&self, matches: &ArgMatches) -> Result<(), Failure> {

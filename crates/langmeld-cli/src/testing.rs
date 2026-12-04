@@ -3,9 +3,10 @@
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
 
-use langmeld_meta::corpus::{CaseResult, Outcome, parse_cases, rewrite, run as run_cases};
-use langmeld_syntax::Language;
+use langmeld_meta::corpus::{self, CaseResult, Outcome, parse_cases, rewrite, run_with};
+use langmeld_syntax::{FileId, Language, SourceFile, parse};
 
+use crate::app::Stage;
 use crate::{Failure, error_line, line};
 
 /// A path as it is shown: with `/`, and without a leading `./`.
@@ -76,7 +77,7 @@ fn report(name: &str, results: &[CaseResult]) -> (String, usize) {
 /// relative to `base`. With `update`, the expectations of failing cases are rewritten to
 /// what the language gives.
 fn run_corpus_in(
-    language: &Language,
+    actual: &dyn Fn(&str) -> String,
     folder: &Path,
     base: &Path,
     update: bool,
@@ -101,7 +102,7 @@ fn run_corpus_in(
                 return Err(Failure::Found);
             }
         };
-        let results = run_cases(language, parsed);
+        let results = run_with(parsed, actual);
         cases += results.len();
         if update {
             let changed = results
@@ -142,5 +143,52 @@ fn run_corpus_in(
 /// code 2).
 pub fn run_corpus(language: &Language, folder: &Path, update: bool) -> Result<(), Failure> {
     let base = folder.parent().unwrap_or_else(|| Path::new(""));
-    run_corpus_in(language, folder, base, update)
+    run_corpus_in(
+        &|source| corpus::actual(language, source),
+        folder,
+        base,
+        update,
+    )
+}
+
+/// What a stage gives for one source, as corpus files write it: its text, or the
+/// problems of the parser or of the stage.
+fn staged(language: &Language, stage: &Stage<'_>, text: &str) -> String {
+    let file = match SourceFile::new(FileId::new(0), "case", text) {
+        Ok(file) => file,
+        Err(error) => return format!("! the source cannot be read: {error}"),
+    };
+    let parsed = parse(language, &file);
+    let result = if parsed.diagnostics.is_empty() {
+        stage(&file, &parsed)
+    } else {
+        Err(parsed.diagnostics)
+    };
+    match result {
+        Ok(text) => text.replace("\r\n", "\n").trim_end_matches('\n').to_owned(),
+        Err(problems) => problems
+            .iter()
+            .map(|d| {
+                let (start, end) = (u32::from(d.range.start()), u32::from(d.range.end()));
+                format!("! {} {start}..{end} {}", d.code, d.message)
+            })
+            .collect::<Vec<_>>()
+            .join("\n"),
+    }
+}
+
+/// Runs the corpus files of one stage of a language.
+pub(crate) fn run_stage(
+    language: &Language,
+    stage: &Stage<'_>,
+    folder: &Path,
+    update: bool,
+) -> Result<(), Failure> {
+    let base = folder.parent().unwrap_or_else(|| Path::new(""));
+    run_corpus_in(
+        &|source| staged(language, stage, source),
+        folder,
+        base,
+        update,
+    )
 }

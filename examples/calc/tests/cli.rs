@@ -29,6 +29,18 @@ fn calc(args: &[&str]) -> String {
     calc_in(&here(), args)
 }
 
+// test
+
+#[test]
+fn test_of_the_output_stage_runs_each_case() {
+    insta::assert_snapshot!(calc(&["test", "--stage", "output"]));
+}
+
+#[test]
+fn test_of_an_unknown_stage_names_the_stages() {
+    insta::assert_snapshot!(calc(&["test", "--stage", "ir"]));
+}
+
 // check
 
 #[test]

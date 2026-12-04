@@ -1,0 +1,9 @@
+---
+source: examples/calc/tests/cli.rs
+expression: "calc(&[\"test\", \"--stage\", \"output\"])"
+---
+exit: 0
+--- stdout
+output/basics.txt: 3 passed
+test result: ok. 3 cases
+--- stderr

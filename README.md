@@ -45,10 +45,12 @@ cd shapes-lang
 cargo run -- run examples/hello.shapes
 ```
 
-Make a Visual Studio Code extension for it, which starts the language server:
+Make a Visual Studio Code extension for it, which starts the language server, or a web
+package and playground:
 
 ```sh
 langmeld package vscode
+langmeld package web
 ```
 
 See [Write a `.langmeld` file](docs/guides/write-a-langmeld-file.md) for a first language,
