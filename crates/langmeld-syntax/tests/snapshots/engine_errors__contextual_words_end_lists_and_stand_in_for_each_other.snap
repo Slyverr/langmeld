@@ -1,0 +1,9 @@
+---
+source: crates/langmeld-syntax/tests/engine_errors.rs
+expression: "report(grammar,\n&[\"use a, b from c done\", \"use a 1 from c done\",\n\"use a from c\\ndon use b from c done\",])"
+---
+"use a, b from c done"
+"use a 1 from c done"
+  6..7 expected a name, found `1`
+"use a from c\ndon use b from c done"
+  12..12 expected `done`, found `don`

@@ -257,4 +257,20 @@ mod tests {
         assert_eq!(found[129].len(), 130);
         assert_eq!(found[129].last(), Some(&129));
     }
+
+    #[test]
+    fn rows_past_the_first_word_are_kept_apart() {
+        // The root is the last but one of 130 nodes and the last is never reached.
+        let count = 130;
+        let mut edges = vec![Vec::new(); count];
+        edges[128] = vec![70];
+        edges[70] = vec![3];
+        let found = dominators(&edges, 128);
+        let of = |node| found.members(node).collect::<Vec<_>>();
+        assert_eq!(of(128), [128]);
+        assert_eq!(of(70), [70, 128]);
+        assert_eq!(of(3), [3, 70, 128]);
+        assert_eq!(of(129), [129]);
+        assert_eq!(of(65), [65]);
+    }
 }
