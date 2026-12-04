@@ -5,7 +5,8 @@ use std::fmt::Write as _;
 
 use langmeld_syntax::pattern::*;
 use langmeld_syntax::{
-    Assoc, ExprSpec, IdentStyle, Language, LanguageBuilder, Preset, Schema, Token, choice, seq,
+    Assoc, ExprSpec, FileId, IdentStyle, Language, LanguageBuilder, Preset, Schema, SourceFile,
+    Token, choice, seq,
 };
 
 fn base() -> LanguageBuilder {
@@ -62,6 +63,8 @@ fn fields_are_found_by_what_surrounds_them() {
                 r("Cut"),
                 r("Again"),
                 r("Split"),
+                r("Twice"),
+                r("Either2"),
                 r("Listed"),
                 r("Look"),
                 r("Words"),
@@ -85,6 +88,23 @@ fn fields_are_found_by_what_surrounds_them() {
         .rule(
             "Again",
             seq![lit("again"), lit(";"), a("one"), lit(";"), a("two")],
+        )
+        .rule(
+            "Twice",
+            seq![
+                lit("twice"),
+                choice![seq![lit("a"), a("v")], seq![lit("b"), a("v")]]
+            ],
+        )
+        .rule(
+            "Either2",
+            seq![
+                lit("other"),
+                choice![
+                    seq![lit("c"), a("v")],
+                    seq![lit("d"), name(), lit(":"), a("v")]
+                ]
+            ],
         )
         .rule("Split", seq![lit("split"), a("v"), lit("to"), a("v")])
         .rule(
@@ -134,4 +154,17 @@ fn fields_are_found_by_what_surrounds_them() {
         ),
     };
     insta::assert_snapshot!(describe(language.schema()));
+
+    // A field written in two alternatives is found in both.
+    for (text, expected) in [("twice a x", "x"), ("twice b y", "y")] {
+        let file = SourceFile::new(FileId::new(0), "test", text).expect("small");
+        let tree = langmeld_syntax::parse(&language, &file).syntax();
+        let node = tree.first_child().expect("one node");
+        let found: Vec<_> = language
+            .field(&node, "v")
+            .iter()
+            .map(ToString::to_string)
+            .collect();
+        assert_eq!(found, [expected], "{text}");
+    }
 }

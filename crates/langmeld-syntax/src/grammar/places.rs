@@ -112,17 +112,30 @@ impl<'a> Items<'a> {
     ) -> Option<Place> {
         let mut found: Option<Place> = None;
         let mine = |item: &Item<'_>| item.label == Some(label);
-        for (at, field) in self.items.iter().enumerate().filter(|(_, i)| mine(i)) {
-            if field.literal && !wanted.contains(field.name) {
-                continue;
-            }
-            let place = self.place_of(at, field, many, wanted, stands_for);
+        let occurrences = || {
+            self.items
+                .iter()
+                .enumerate()
+                .filter(|(_, item)| mine(item) && (!item.literal || wanted.contains(item.name)))
+        };
+        for (at, field) in occurrences() {
+            let place = self.place_of(at, field, true, many, wanted, stands_for);
             match &found {
-                // Later occurrences of a repeated field are found from the first.
-                Some(first) if !many && Some(first) != place.as_ref() => {
-                    let earlier = self.items[..at].iter().filter(|i| mine(i));
-                    if earlier.clone().all(|other| other.excludes(field)) {
-                        return None;
+                // Later occurrences of a repeated field are found from the first,
+                // except in another alternative, where the first one's place may
+                // not exist.
+                Some(first) if Some(first) != place.as_ref() => {
+                    let mut earlier = self.items[..at].iter().filter(|i| mine(i));
+                    if earlier.all(|other| other.excludes(field)) {
+                        // Only a place that does not start at a token of one
+                        // alternative can hold for both.
+                        let mut shared = occurrences().map(|(at, field)| {
+                            self.place_of(at, field, false, many, wanted, stands_for)
+                        });
+                        let place = shared.next()??;
+                        return shared
+                            .all(|other| other.as_ref() == Some(&place))
+                            .then_some(place);
                     }
                 }
                 Some(_) => {}
@@ -136,6 +149,7 @@ impl<'a> Items<'a> {
         &self,
         at: usize,
         field: &Item<'_>,
+        anchored: bool,
         many: bool,
         wanted: &BTreeSet<&str>,
         stands_for: &dyn Fn(&str) -> BTreeSet<String>,
@@ -157,7 +171,7 @@ impl<'a> Items<'a> {
         };
         let before = &self.items[..at];
         let anchor = before.iter().enumerate().rev().find(|(position, item)| {
-            item.literal && item.comes_with(field) && first(*position, item)
+            anchored && item.literal && item.comes_with(field) && first(*position, item)
         });
         let start = anchor.map_or(0, |(position, _)| position + 1);
         let mut skip = 0;
