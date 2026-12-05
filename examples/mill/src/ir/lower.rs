@@ -1,12 +1,12 @@
 //! From checked trees to instructions.
 
-use langmeld::ast::AstNode;
+use langmeld::ast::{AstNode, StringPart};
 use langmeld::bind::Project;
 use langmeld::kit::literal;
 use langmeld::kit::source_map::Origin;
 use langmeld::{Diagnostic, FileId, TextRange};
 
-use crate::check::{outermost, text};
+use crate::check::text;
 use crate::load;
 use crate::syntax::{Block, ElseBranch, Expr, FnDecl, If, Item, Quoted, Statement};
 
@@ -312,21 +312,14 @@ impl Lowering {
     fn quoted(&mut self, quoted: &Quoted) {
         let range = quoted.range();
         let mut parts = 0;
-        // The node of the string holds quotes, text and the expressions of the holes.
-        let string = quoted.syntax().first_child();
-        for child in string.iter().flat_map(|node| node.children_with_tokens()) {
-            if let Some(node) = child.as_node() {
-                if let Some(hole) = outermost(node.clone()) {
-                    self.expression(&hole);
-                    parts += 1;
+        for part in crate::syntax::language().string_parts(quoted.syntax()) {
+            match part {
+                StringPart::Text(token) => {
+                    self.emit(Op::Text(unescape(token.text())), token.text_range());
                 }
-            } else if let Some(token) = child.as_token() {
-                let written = token.text();
-                if !matches!(written, "\"" | "{" | "}") && !written.is_empty() {
-                    self.emit(Op::Text(unescape(written)), token.text_range());
-                    parts += 1;
-                }
+                StringPart::Hole(node) => self.optional(Expr::cast(node)),
             }
+            parts += 1;
         }
         self.emit(Op::Join(parts), range);
     }

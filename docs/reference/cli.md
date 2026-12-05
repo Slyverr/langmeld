@@ -23,7 +23,8 @@ with `cargo run -p langmeld-cli -- <command>`.
 `LAYOUT` is `single` (one program with every command, the default), `split` (one program
 that runs programs and one with the other commands) or `multicall` (one program that acts
 as `name-command` when started under that name). A new project depends on the release of
-Langmeld that made it, and `--lib` touches nothing but the new crate and the workspace's
+Langmeld that made it (with `--lib`, the one in `[workspace.dependencies]` if the
+workspace lists `langmeld` there), and `--lib` touches nothing but the new crate and the workspace's
 list of members.
 
 A command that takes a grammar takes a `.langmeld` file or a folder, the current one by
@@ -41,7 +42,7 @@ program these commands, and room for its own:
 | `check [PATH]... [--format text\|json]` | Parses the files named, or the files with the language's extensions in the folders named, and runs the language's own checks on files that parse without problems |
 | `test [--stage NAME] [--corpus DIR] [--update]` | Runs the corpus files under `DIR`, `corpus` by default. With `--stage`, checks what the stage added with `App::stage` gives, with the files under `stages/NAME` |
 | `explain CODE` | Explains a code of Langmeld or of the language |
-| `lsp` | With the `lsp` feature of `langmeld`: serves the language to editors on standard input and output, with the checks of `check_with` and the rules of `editor` (see [Editor support](../guides/editor-support.md)) |
+| `lsp` | With the `lsp` feature of `langmeld`: serves the language to editors on standard input and output, with the checks of `check_with` and `check_project_with` and the rules of `editor` (see [Editor support](../guides/editor-support.md)) |
 
 ### JSON
 

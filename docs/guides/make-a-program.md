@@ -89,16 +89,18 @@ it, and test the full message.
 ## The command line
 
 With the `cli` feature, `langmeld::cli::App` gives the program `check`, `test` and
-`explain`, and your own commands described with `clap`:
+`explain`, and your own commands described with `clap`.
+`Render` here is a struct that derives `clap::Args` (with `use langmeld::cli::clap;`):
 
 ```rust,ignore
 fn main() -> std::process::ExitCode {
     App::new(syntax::loaded())
         .name("shapes")
         .standard()
-        .check_with(|file, parsed| vec![/* your own checks */])
+        .check_with(|file, parsed| vec![/* checks of one file */])
+        .check_project_with(|project, bindings, file| vec![/* checks across files */])
         .explanation("SHAPES001", "A name is used that nothing defines.")
-        .command(Command::new("render"), |matches| render(matches))
+        .command_with_args(Command::new("render"), |arguments: Render| render(&arguments))
         .run()
 }
 ```
@@ -166,7 +168,8 @@ the trees, such as a runtime that must not depend on the parser, leaves them out
 ## In a project that exists
 
 `langmeld init --lib crates/shapes-lang` adds one crate to the workspace around that folder,
-and adds it to the list of members. It holds what is about the language, from text to
+and adds it to the list of members. Where the workspace lists `langmeld` in
+`[workspace.dependencies]`, the crate uses that one. It holds what is about the language, from text to
 meaning: the grammar, `build.rs`, the typed trees, checks and the interpreter. Name it
 after the language, not after Langmeld. It writes no program and changes nothing else, so
 programs, runtimes and other crates stay where they are:

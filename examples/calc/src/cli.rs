@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 use langmeld::ast::AstNode;
 use langmeld::bind::Project;
-use langmeld::cli::clap::{Arg, ArgMatches, Command, value_parser};
+use langmeld::cli::clap::{self, Command};
 use langmeld::cli::{App, Failure, line, read, report};
 use langmeld::project::DiskFiles;
 use langmeld::{Diagnostic, FileId, Parse, SourceFile, parse};
@@ -45,10 +45,22 @@ fn output_of(source: &SourceFile, parsed: &Parse) -> Result<String, Vec<Diagnost
     }
 }
 
-fn run_command(matches: &ArgMatches) -> Result<(), Failure> {
-    let path = matches
-        .get_one::<PathBuf>("file")
-        .ok_or_else(|| Failure::Unable("name a file to run".to_owned()))?;
+/// What `run` takes.
+#[derive(clap::Args)]
+struct Run {
+    /// The file to run
+    file: PathBuf,
+}
+
+/// What `eval` takes.
+#[derive(clap::Args)]
+struct Eval {
+    /// Such as "1 + 2 * 3"
+    expression: String,
+}
+
+fn run_command(arguments: &Run) -> Result<(), Failure> {
+    let path = &arguments.file;
     let name = path.display().to_string().replace('\\', "/");
     let mut project = Project::new(loaded());
     let id = project
@@ -68,10 +80,8 @@ fn run_command(matches: &ArgMatches) -> Result<(), Failure> {
     })
 }
 
-fn eval_command(matches: &ArgMatches) -> Result<(), Failure> {
-    let text = matches
-        .get_one::<String>("expression")
-        .map_or("", String::as_str);
+fn eval_command(arguments: &Eval) -> Result<(), Failure> {
+    let text = &arguments.expression;
     // The last expression may leave its `;` out, and what it gives is shown.
     let text = text.trim().trim_end_matches(';');
     let source = SourceFile::new(FileId::new(0), "<expression>", format!("{text};\n"))
@@ -89,21 +99,13 @@ pub fn app() -> App<'static> {
         .check_with(divisions_by_zero)
         .standard()
         .stage("output", output_of)
-        .command(
-            Command::new("run")
-                .about("Run a Calc file and show what it shows")
-                .arg(
-                    Arg::new("file")
-                        .required(true)
-                        .value_parser(value_parser!(PathBuf)),
-                ),
-            run_command,
+        .command_with_args(
+            Command::new("run").about("Run a Calc file and show what it shows"),
+            |arguments: Run| run_command(&arguments),
         )
-        .command(
-            Command::new("eval")
-                .about("Work out an expression, such as \"1 + 2 * 3\"")
-                .arg(Arg::new("expression").required(true)),
-            eval_command,
+        .command_with_args(
+            Command::new("eval").about("Work out an expression, such as \"1 + 2 * 3\""),
+            |arguments: Eval| eval_command(&arguments),
         );
     EXPLANATIONS
         .into_iter()

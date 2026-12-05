@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 
 use langmeld_ide::Served;
-use langmeld_ide::bind::{Project, Resolver};
+use langmeld_ide::bind::{Bindings, Project, Resolver};
 use langmeld_ide::project::DiskFiles;
 use langmeld_syntax::{Diagnostic, Diagnostics, FileId, Parse, Severity, SourceFile, TextRange};
 use serde_json::{Value, json};
@@ -109,6 +109,21 @@ pub fn check_files_with<'l>(
     host: &dyn Fn(&SourceFile, &Parse) -> Vec<Diagnostic>,
     resolver: Option<&dyn Resolver>,
 ) -> Result<(), Failure> {
+    check_project(language, paths, format, host, resolver, None)
+}
+
+/// A check that sees the project: the files, their names and the file to report on.
+pub(crate) type ProjectCheck<'a> = dyn Fn(&Project<'_>, &Bindings, FileId) -> Vec<Diagnostic> + 'a;
+
+/// Like [`check_files_with`], also running `whole` on each file that parsed.
+pub(crate) fn check_project<'l>(
+    language: impl Into<Served<'l>>,
+    paths: &[PathBuf],
+    format: Format,
+    host: &dyn Fn(&SourceFile, &Parse) -> Vec<Diagnostic>,
+    resolver: Option<&dyn Resolver>,
+    whole: Option<&ProjectCheck<'_>>,
+) -> Result<(), Failure> {
     let served = language.into();
     let language = served.language();
     let mut project = Project::new(served);
@@ -126,8 +141,9 @@ pub fn check_files_with<'l>(
         checked.push((id, name));
     }
     let mut found = Diagnostics::new();
+    let mut names = None;
     // Names reach across the files checked and those they import.
-    if !project.rules().rules.is_empty() || resolver.is_some() {
+    if !project.rules().rules.is_empty() || resolver.is_some() || whole.is_some() {
         for (_, name) in &checked {
             project.open(name, &DiskFiles);
         }
@@ -138,6 +154,7 @@ pub fn check_files_with<'l>(
         let ours: Vec<FileId> = checked.iter().map(|&(id, _)| id).collect();
         let mine = bindings.diagnostics().iter();
         found.extend(mine.filter(|found| ours.contains(&found.file)).cloned());
+        names = Some(bindings);
     }
     for &(id, _) in &checked {
         let Some(file) = project.file(id) else {
@@ -146,6 +163,9 @@ pub fn check_files_with<'l>(
         // The language's own checks expect a tree without errors.
         if file.parse().diagnostics.is_empty() {
             found.extend(host(file.source(), file.parse()));
+            if let (Some(whole), Some(names)) = (whole, &names) {
+                found.extend(whole(&project, names, id));
+            }
         }
         found.extend(file.parse().diagnostics.iter().cloned());
     }

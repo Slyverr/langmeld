@@ -1,6 +1,6 @@
 //! The type of each expression.
 
-use langmeld::ast::AstNode;
+use langmeld::ast::{AstNode, StringPart};
 
 use crate::syntax::{Call, Expr, Make};
 use crate::types::Type;
@@ -25,8 +25,13 @@ impl Checker<'_> {
             Expr::Number(_) => Type::Int,
             Expr::Quoted(quoted) => {
                 // The holes of a text can hold a value of any type.
-                for hole in quoted.syntax().descendants().skip(1).filter_map(outermost) {
-                    self.expression(&hole);
+                let parts = crate::syntax::language().string_parts(quoted.syntax());
+                for part in parts {
+                    if let StringPart::Hole(node) = part
+                        && let Some(hole) = Expr::cast(node)
+                    {
+                        self.expression(&hole);
+                    }
                 }
                 Type::Text
             }
@@ -231,19 +236,5 @@ impl Checker<'_> {
             self.expect(wanted, given, arg.range());
         }
         result
-    }
-}
-
-/// An expression inside a text that is not part of another expression inside it.
-pub(crate) fn outermost(node: langmeld::SyntaxNode) -> Option<Expr> {
-    let parent_is_expr = node
-        .ancestors()
-        .skip(1)
-        .take_while(|ancestor| !crate::syntax::Quoted::can_cast(ancestor.kind()))
-        .any(|ancestor| Expr::cast(ancestor).is_some());
-    if parent_is_expr {
-        None
-    } else {
-        Expr::cast(node)
     }
 }

@@ -14,6 +14,7 @@ mod recovery;
 mod schema;
 mod schema_of;
 
+use crate::ast::StringPart;
 use std::collections::HashMap;
 use std::fmt;
 
@@ -324,6 +325,32 @@ impl Language {
         ['"', '\'']
             .into_iter()
             .filter(move |quote| found.contains(quote))
+    }
+
+    /// The parts of a string with holes, in order: its text and what its holes hold.
+    /// `node` is the node of the string, which is named after its token, or a node that
+    /// starts with one. Empty for any other node.
+    pub fn string_parts(&self, node: &SyntaxNode) -> Vec<StringPart> {
+        let text_of =
+            |node: &SyntaxNode| self.token_kind(&format!("{} text", self.kind_name(node.kind())));
+        let found = match text_of(node) {
+            Some(text) => Some((node.clone(), text)),
+            None => node
+                .first_child()
+                .and_then(|child| text_of(&child).map(|text| (child, text))),
+        };
+        let Some((string, text)) = found else {
+            return Vec::new();
+        };
+        string
+            .children_with_tokens()
+            .filter_map(|child| match child {
+                SyntaxElement::Node(node) => Some(StringPart::Hole(node)),
+                SyntaxElement::Token(token) => {
+                    (token.kind() == text).then_some(StringPart::Text(token))
+                }
+            })
+            .collect()
     }
 
     /// The kind of the declared token called `name`, or of the literal with this text.

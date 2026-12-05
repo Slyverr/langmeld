@@ -5,16 +5,17 @@ use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
+use clap::{Arg, ArgAction, ArgMatches, Args, Command, value_parser};
 use langmeld_ide::Served;
-use langmeld_ide::bind::Resolver;
+use langmeld_ide::bind::{Bindings, Project, Resolver};
 #[cfg(feature = "lsp")]
 use langmeld_ide::{ProjectFileKind, Server, StdioTransport};
 use langmeld_meta::Editor;
-use langmeld_syntax::{Diagnostic, Parse, SourceFile, explain};
+use langmeld_syntax::{Diagnostic, FileId, Parse, SourceFile, explain};
 
+use crate::files::{ProjectCheck, check_project};
 use crate::testing::run_stage;
-use crate::{Failure, Format, check_files_with, line, run_corpus};
+use crate::{Failure, Format, line, run_corpus};
 
 type Run<'l> = Box<dyn Fn(&ArgMatches) -> Result<(), Failure> + 'l>;
 type Host<'l> = Box<dyn Fn(&SourceFile, &Parse) -> Vec<Diagnostic> + 'l>;
@@ -26,6 +27,7 @@ pub(crate) type Stage<'l> = dyn Fn(&SourceFile, &Parse) -> Result<String, Vec<Di
 struct Checks<'a, 'l> {
     host: &'a Host<'l>,
     resolver: Option<&'a (dyn Resolver + 'l)>,
+    whole: Option<&'a ProjectCheck<'l>>,
 }
 
 #[cfg(feature = "lsp")]
@@ -35,6 +37,21 @@ impl langmeld_ide::LanguageHooks for Checks<'_, '_> {
             (self.host)(file, parse)
         } else {
             Vec::new()
+        }
+    }
+
+    fn project_diagnostics(
+        &self,
+        project: &Project<'_>,
+        bindings: &Bindings,
+        file: FileId,
+    ) -> Vec<Diagnostic> {
+        let parsed = project
+            .file(file)
+            .is_some_and(|file| file.parse().diagnostics.is_empty());
+        match self.whole {
+            Some(whole) if parsed => whole(project, bindings, file),
+            _ => Vec::new(),
         }
     }
 
@@ -66,6 +83,7 @@ pub struct App<'l> {
     commands: Vec<(Command, Run<'l>)>,
     host: Host<'l>,
     resolver: Option<Box<dyn Resolver + 'l>>,
+    whole: Option<Box<ProjectCheck<'l>>>,
     #[cfg(feature = "lsp")]
     project_files: Vec<ProjectFileKind>,
     explanations: BTreeMap<String, String>,
@@ -87,6 +105,7 @@ impl<'l> App<'l> {
             commands: Vec::new(),
             host: Box::new(|_, _| Vec::new()),
             resolver: None,
+            whole: None,
             #[cfg(feature = "lsp")]
             project_files: Vec::new(),
             explanations: BTreeMap::new(),
@@ -141,14 +160,86 @@ impl<'l> App<'l> {
         self
     }
 
+    /// A command whose arguments are a type, as `clap` derives them. The description of
+    /// `command`, if it has one, is kept over the comment on the type.
+    ///
+    /// ```no_run
+    /// # fn language() -> langmeld_syntax::Language { unimplemented!() }
+    /// # let language = language();
+    /// use langmeld_cli::clap;
+    ///
+    /// #[derive(clap::Args)]
+    /// struct Run {
+    ///     file: std::path::PathBuf,
+    /// }
+    ///
+    /// langmeld_cli::App::new(&language)
+    ///     .command_with_args(clap::Command::new("run"), |run: Run| {
+    ///         println!("{}", run.file.display());
+    ///         Ok(())
+    ///     })
+    ///     .run();
+    /// ```
+    #[must_use]
+    pub fn command_with_args<A: Args>(
+        self,
+        command: Command,
+        run: impl Fn(A) -> Result<(), Failure> + 'l,
+    ) -> Self {
+        // `clap` would describe the command by the comment on the type.
+        let about = command.get_about().cloned();
+        let long = command.get_long_about().cloned();
+        let mut command = A::augment_args(command);
+        if let Some(about) = about {
+            command = command.about(about).long_about(None::<&str>);
+        }
+        if let Some(long) = long {
+            command = command.long_about(long);
+        }
+        self.command(command, move |matches| {
+            let arguments = A::from_arg_matches(matches)
+                .map_err(|problem| Failure::Unable(problem.to_string()))?;
+            run(arguments)
+        })
+    }
+
+    /// Checks of the language's own that need other files, such as types: `check` and
+    /// the language server run it on each file that parses without problems, with the
+    /// project that holds the file, the files it imports and what their names mean. A
+    /// problem names its file by the ids of that project.
+    #[must_use]
+    pub fn check_project_with(
+        mut self,
+        check: impl Fn(&Project<'_>, &Bindings, FileId) -> Vec<Diagnostic> + 'l,
+    ) -> Self {
+        self.whole = Some(Box::new(check));
+        self
+    }
+
     /// The language's own checks, which `check` runs on files that parse without
-    /// problems.
+    /// problems. What it reports is about the file it is given, whatever file a problem
+    /// names; checks that need other files go to
+    /// [`check_project_with`](Self::check_project_with).
     #[must_use]
     pub fn check_with(
         mut self,
         check: impl Fn(&SourceFile, &Parse) -> Vec<Diagnostic> + 'l,
     ) -> Self {
-        self.host = Box::new(check);
+        self.host = Box::new(move |file, parse| {
+            let mut found = check(file, parse);
+            // Ids made elsewhere, such as in a project of the check's own, would show a
+            // problem in whichever file of ours has the same number.
+            for problem in &mut found {
+                problem.file = file.id();
+                for label in &mut problem.labels {
+                    label.file = file.id();
+                }
+                for edit in problem.fixes.iter_mut().flat_map(|fix| &mut fix.edits) {
+                    edit.file = file.id();
+                }
+            }
+            found
+        });
         self
     }
 
@@ -261,6 +352,7 @@ impl<'l> App<'l> {
         let hooks = Checks {
             host: &self.host,
             resolver: self.resolver.as_deref(),
+            whole: self.whole.as_deref(),
         };
         let server = self
             .project_files
@@ -293,7 +385,8 @@ impl<'l> App<'l> {
             _ => Format::Text,
         };
         let resolver = self.resolver.as_deref();
-        check_files_with(self.served, &paths, format, &self.host, resolver)
+        let whole = self.whole.as_deref();
+        check_project(self.served, &paths, format, &self.host, resolver, whole)
     }
 
     fn test(&self, matches: &ArgMatches) -> Result<(), Failure> {

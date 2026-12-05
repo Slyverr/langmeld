@@ -10,6 +10,11 @@ releases is described in [CONTRIBUTING.md](CONTRIBUTING.md#changelog).
 
 ### Added
 
+- `App::check_project_with`, for checks that need other files, such as types. `check` and
+  the language server run it with the project and what its names mean.
+- `App::command_with_args`, a command whose arguments are a type that derives
+  `clap::Args`. New projects and Calc use it.
+- `Language::string_parts` and `StringPart`, the text and holes of a string with holes.
 - Mill, an example of a statically typed language with records, functions and several
   files.
 - A guide to the Rust side of a language: what Rust sees of a grammar, where the code
@@ -25,6 +30,9 @@ releases is described in [CONTRIBUTING.md](CONTRIBUTING.md#changelog).
 
 ### Fixed
 
+- A problem from `App::check_with` is shown in the file being checked, also when it was
+  made with the file ids of another project.
+- `init --lib` uses the `langmeld` of `[workspace.dependencies]` where there is one.
 - Generated code no longer makes Clippy warn about token kinds written one by one.
 - A misspelt word that ends a list, such as `form` for `from`, is reported once instead of
   being read as another item, with further problems after it.

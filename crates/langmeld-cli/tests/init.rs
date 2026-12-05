@@ -259,6 +259,27 @@ fn a_library_goes_where_the_workspace_already_expects_members() {
 }
 
 #[test]
+fn a_library_uses_the_langmeld_its_workspace_names() {
+    let root = folder("init-lib-shared");
+    fs::write(
+        root.join("Cargo.toml"),
+        "[workspace]\nmembers = [\"crates/*\"]\n\n[workspace.dependencies]\nlangmeld = \"0.8\"\n",
+    )
+    .expect("written");
+    let ran = langmeld(&root, &["init", "--lib", "crates/shared-lang"]);
+    assert_eq!(ran.code, 0, "{}", ran.err);
+    let manifest = fs::read_to_string(root.join("crates/shared-lang/Cargo.toml")).expect("written");
+    assert!(
+        manifest.contains("langmeld = { workspace = true, features"),
+        "{manifest}"
+    );
+    assert!(
+        manifest.contains("langmeld = { workspace = true }"),
+        "{manifest}"
+    );
+}
+
+#[test]
 fn init_refuses_what_it_would_overwrite_or_cannot_name() {
     let root = folder("init-refuse");
     fs::create_dir_all(root.join("taken")).expect("created");

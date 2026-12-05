@@ -70,6 +70,13 @@ To add `assert 1 + 1;`:
 if you would rather start there. `langmeld check --exhaustive` lists the nodes that your
 code never names.
 
+## Text with holes
+
+The node of a string with holes has no typed methods of its own.
+`syntax::language().string_parts(node)` gives its parts in order: `StringPart::Text` with
+the token as written, escapes included, and `StringPart::Hole` with the node of the
+expression or rule, which its `cast` turns into the typed one.
+
 ## Where Langmeld calls your code
 
 There is no trait for a whole language, and none for stages such as type checking or
@@ -81,9 +88,11 @@ yourself. Langmeld calls your code only where its own commands and editor server
 | Method | Give it | Called by |
 |--------|---------|-----------|
 | `check_with` | A function from a parsed file to diagnostics | `check` and `lsp`, for files without syntax problems |
+| `check_project_with` | A function from the project, what its names mean and a file to diagnostics, for checks that need other files, such as types | `check` and `lsp`, for files without syntax problems |
 | `resolver` | A [`Resolver`](names-and-projects.md): names the language predefines, and names built in code | `check` and `lsp` |
 | `stage` | A name, and a function from a parsed file to text | `test --stage NAME` |
-| `command` | A `clap` command and its function | The user |
+| `command` | A `clap` command and a function of its matches | The user |
+| `command_with_args` | A `clap` command and a function of a type that derives `clap::Args` | The user |
 | `explanation` | A code and what it means | `explain CODE` |
 | `project_file` | The name of the file in which your language's users configure a project | `check` and `lsp` |
 

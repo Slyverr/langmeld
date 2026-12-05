@@ -282,6 +282,16 @@ fn workspace_of(project: &Path) -> Result<(PathBuf, String), Failure> {
     ))
 }
 
+/// Whether a workspace says which Langmeld its members use.
+fn shares_langmeld(manifest: &str) -> bool {
+    toml::from_str::<toml::Table>(manifest)
+        .unwrap_or_default()
+        .get("workspace")
+        .and_then(|workspace| workspace.get("dependencies"))
+        .and_then(|dependencies| dependencies.get("langmeld"))
+        .is_some()
+}
+
 /// Whether the members of a workspace already include `path`.
 fn is_member(manifest: &str, path: &str) -> bool {
     let table: toml::Table = toml::from_str(manifest).unwrap_or_default();
@@ -347,8 +357,13 @@ pub(crate) fn run(
             .unwrap_or_default();
         let names = names(&package)?;
         let (root, relative) = workspace_of(project)?;
-        write(project, &files(&names, &source, layout, true))?;
         let path = root.join("Cargo.toml");
+        let source = if local.is_none() && shares_langmeld(&read(&path)?) {
+            "workspace = true".to_owned()
+        } else {
+            source
+        };
+        write(project, &files(&names, &source, layout, true))?;
         let manifest = read(&path)?;
         if !is_member(&manifest, &relative) {
             match with_member(&manifest, &relative) {

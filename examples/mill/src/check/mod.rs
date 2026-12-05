@@ -9,8 +9,6 @@ mod declarations;
 mod expressions;
 mod statements;
 
-pub(crate) use expressions::outermost;
-
 use langmeld::ast::AstNode;
 use langmeld::bind::Project;
 use langmeld::kit::interp::Env;
