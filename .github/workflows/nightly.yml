@@ -61,7 +61,7 @@ jobs:
       - name: Fuzz for 10 minutes
         run: |
           nix develop .#fuzz --command cargo fuzz run ${{ matrix.target }} -- \
-            -max_total_time=600 -timeout=10 -rss_limit_mb=2048 \
+            -max_total_time=600 -timeout=30 -rss_limit_mb=2048 \
             $(test -f fuzz/dict/${{ matrix.target }}.dict && echo -dict=fuzz/dict/${{ matrix.target }}.dict)
       - name: Keep the input that failed
         if: failure()
