@@ -26,6 +26,8 @@ releases is described in [docs/releasing.md](docs/releasing.md).
   the language server run it with the project and what its names mean.
 - `LanguageHooks::checks_across_files`, for a server of your own whose project checks read
   other files.
+- Mill, an example of a statically typed language with records, functions and several
+  files.
 
 ### Changed
 
