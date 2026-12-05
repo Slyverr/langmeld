@@ -23,7 +23,8 @@ with `cargo run -p langmeld-cli -- <command>`.
 `LAYOUT` is `single` (one program with every command, the default), `split` (one program
 that runs programs and one with the other commands) or `multicall` (one program that acts
 as `name-command` when started under that name). A new project depends on the release of
-Langmeld that made it, and `--lib` touches nothing but the new crate and the workspace's
+Langmeld that made it (with `--lib`, the one in `[workspace.dependencies]` if the
+workspace lists `langmeld` there), and `--lib` touches nothing but the new crate and the workspace's
 list of members.
 
 A command that takes a grammar takes a `.langmeld` file or a folder, the current one by
