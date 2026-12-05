@@ -3,7 +3,7 @@
 use std::io::Write;
 use std::path::Path;
 
-use langmeld_cli::{Failure, line, read};
+use langmeld_cli::{Failure, GOOD, paint, read, status};
 use langmeld_meta::{Loaded, Source, load_language};
 
 use crate::project::{self, Project};
@@ -76,8 +76,9 @@ pub(crate) fn rule(name: &str, path: Option<&Path>) -> Result<(), Failure> {
         &project.root,
         &format!("{gap}\nrule {name} = \"{word}\" \";\"\n"),
     )?;
-    line(&format!(
-        "Added rule `{name}` to {}. Change it, and refer to it from another rule.",
+    status(&format!(
+        "{} rule `{name}` to {}. Change it, and refer to it from another rule.",
+        paint(GOOD, "Added"),
         project.root.display()
     ));
     Ok(())
@@ -133,8 +134,9 @@ pub(crate) fn handler(node: &str, path: Option<&Path>) -> Result<(), Failure> {
              let _ = node;\n}}\n"
         ),
     )?;
-    line(&format!(
-        "Added `{function}` to {}. Declare the module with `pub mod handlers;` in src/lib.rs.",
+    status(&format!(
+        "{} `{function}` to {}. Declare the module with `pub mod handlers;` in src/lib.rs.",
+        paint(GOOD, "Added"),
         handlers.display()
     ));
     Ok(())

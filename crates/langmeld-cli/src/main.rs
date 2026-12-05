@@ -20,11 +20,11 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use clap::{CommandFactory, Parser, Subcommand};
-use langmeld_cli::{Failure, error_line, line};
+use langmeld_cli::{Failure, NAME, error_line, paint, status};
 
 /// Tools for languages written in `.langmeld` files.
 #[derive(Parser)]
-#[command(name = "langmeld", version)]
+#[command(name = "langmeld", version, styles = langmeld_cli::STYLES)]
 struct Cli {
     #[command(subcommand)]
     command: Option<Command>,
@@ -163,7 +163,7 @@ fn explain(asked: &str) -> Result<(), Failure> {
             "there is no diagnostic code `{asked}`; codes look like `LM-P001`"
         ))
     })?;
-    line(&format!("{code}\n\n{text}"));
+    status(&format!("{}\n\n{text}", paint(NAME, &code)));
     Ok(())
 }
 

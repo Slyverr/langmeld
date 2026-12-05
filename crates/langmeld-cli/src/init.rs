@@ -2,7 +2,7 @@
 
 use std::path::{Component, Path, PathBuf};
 
-use langmeld_cli::{Failure, line, read};
+use langmeld_cli::{Failure, GOOD, paint, read, status};
 
 /// Which programs a new project has.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, clap::ValueEnum)]
@@ -435,16 +435,20 @@ pub(crate) fn run(
                     std::fs::write(&path, updated).map_err(|problem| {
                         Failure::Unable(format!("{}: {problem}", path.display()))
                     })?;
-                    line(&format!("Added {relative} to the workspace."));
+                    status(&format!(
+                        "{} {relative} to the workspace.",
+                        paint(GOOD, "Added")
+                    ));
                 }
-                None => line(&format!(
+                None => status(&format!(
                     "Add \"{relative}\" to the workspace members in {}.",
                     path.display()
                 )),
             }
         }
-        line(&format!(
-            "Created the {} language in {}. Its programs come from `{}::cli`.",
+        status(&format!(
+            "{} the {} language in {}. Its programs come from `{}::cli`.",
+            paint(GOOD, "Created"),
             names.language,
             project.display(),
             names.module
@@ -472,10 +476,12 @@ pub(crate) fn run(
         Some(_) => ("this folder", String::new()),
         None => (name, format!("    cd {name}\n")),
     };
-    line(&format!(
-        "Created the {} language in {place}. Try it:\n\n{change}    {run} \
+    status(&format!(
+        "{} the {} language in {place}. Try it:\n\n{change}    {run} \
          examples/hello.{}\n\nREADME.md says what to change.",
-        names.language, names.short
+        paint(GOOD, "Created"),
+        names.language,
+        names.short
     ));
     Ok(())
 }

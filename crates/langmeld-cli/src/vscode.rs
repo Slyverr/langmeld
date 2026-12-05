@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use langmeld_cli::{Failure, line, read};
+use langmeld_cli::{CARE, Failure, GOOD, paint, read, status};
 use langmeld_meta::{Layout, MANIFEST_NAME, Manifest, Source, grammar_language, load_language};
 use langmeld_syntax::{FileId, Language, Severity, SourceFile};
 use serde_json::{Map, Value, json};
@@ -354,7 +354,10 @@ pub(crate) fn run(path: &Path, out: Option<&Path>, grammar: bool) -> Result<(), 
         (&loaded.language, found.dir, manifest)
     };
     if language.extensions().next().is_none() {
-        line("The language declares no `extensions`, so no files will open with it.");
+        status(&format!(
+            "{} the language declares no `extensions`, so no files will open with it.",
+            paint(CARE, "warning:")
+        ));
     }
     let vscode = manifest.package.vscode.unwrap_or_default();
     let server = Some(manifest.bins.server)
@@ -406,10 +409,11 @@ pub(crate) fn run(path: &Path, out: Option<&Path>, grammar: bool) -> Result<(), 
     for (path, text) in extension.files() {
         write(&out, &path, text.as_bytes())?;
     }
-    line(&format!(
-        "Wrote the extension to {0}. To try it:\n\n    cd {0}\n    npm install\n    \
+    status(&format!(
+        "{1} the extension to {0}. To try it:\n\n    cd {0}\n    npm install\n    \
          npm run compile\n\nThen open that folder in Visual Studio Code and press F5.",
-        out.display()
+        out.display(),
+        paint(GOOD, "Wrote")
     ));
     Ok(())
 }

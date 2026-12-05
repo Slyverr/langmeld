@@ -8,7 +8,7 @@
 use std::collections::{BTreeSet, HashSet};
 use std::path::Path;
 
-use langmeld_cli::{Failure, line, read};
+use langmeld_cli::{CARE, Failure, GOOD, paint, read, status};
 use langmeld_syntax::Language;
 
 /// What the code names.
@@ -156,10 +156,14 @@ pub(crate) fn run(language: &Language, project: &Path) -> Result<(), Failure> {
         }
     }
     for node in &missing {
-        line(&format!("`{node}` is not handled in src"));
+        status(&format!(
+            "`{}` is {}",
+            node,
+            paint(CARE, "not handled in src")
+        ));
     }
     if missing.is_empty() {
-        line("src handles every node");
+        status(&paint(GOOD, "src handles every node"));
         Ok(())
     } else {
         Err(Failure::Found)

@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use langmeld_cli::{Failure, line, read};
+use langmeld_cli::{CARE, Failure, GOOD, paint, read, status};
 use langmeld_meta::{Source, load_language};
 use serde_json::json;
 
@@ -153,7 +153,11 @@ pub(crate) fn run(path: &Path, local: Option<&str>) -> Result<(), Failure> {
     for (name, text) in files {
         let path = out.join(name);
         if path.exists() {
-            line(&format!("Kept {}.", project::shown(&path)));
+            status(&format!(
+                "{} {}.",
+                paint(CARE, "Kept"),
+                project::shown(&path)
+            ));
             continue;
         }
         let unable =
@@ -163,10 +167,11 @@ pub(crate) fn run(path: &Path, local: Option<&str>) -> Result<(), Failure> {
         }
         std::fs::write(&path, text).map_err(unable)?;
     }
-    line(&format!(
-        "Wrote the web package to {0}. To try it:\n\n    bash {0}/build.sh\n    \
+    status(&format!(
+        "{1} the web package to {0}. To try it:\n\n    bash {0}/build.sh\n    \
          python3 -m http.server -d {0}/www",
-        project::shown(&out)
+        project::shown(&out),
+        paint(GOOD, "Wrote")
     ));
     Ok(())
 }

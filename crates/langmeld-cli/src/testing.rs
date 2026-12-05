@@ -7,7 +7,7 @@ use langmeld_meta::corpus::{self, CaseResult, Outcome, parse_cases, rewrite, run
 use langmeld_syntax::{FileId, Language, SourceFile, parse};
 
 use crate::app::Stage;
-use crate::{Failure, error_line, line};
+use crate::{BAD, Failure, GOOD, NAME, error_line, line, paint, status};
 
 /// A path as it is shown: with `/`, and without a leading `./`.
 fn shown(path: &Path) -> String {
@@ -73,6 +73,21 @@ fn report(name: &str, results: &[CaseResult]) -> (String, usize) {
     (out, failed + surprising)
 }
 
+/// A line of the report of a corpus file, with its outcome in colour.
+fn coloured(line: &str) -> String {
+    if let Some(rest) = line.strip_prefix("  FAIL ") {
+        format!("  {} {rest}", paint(BAD, "FAIL"))
+    } else if matches!(line, "    expected:" | "    actual:") {
+        paint(NAME, line)
+    } else if !line.starts_with(' ') && line.contains(" failed") {
+        paint(BAD, line)
+    } else if !line.starts_with(' ') {
+        paint(GOOD, line)
+    } else {
+        line.to_owned()
+    }
+}
+
 /// Runs the corpus files under `folder` and shows how each came out, with file names
 /// relative to `base`. With `update`, the expectations of failing cases are rewritten to
 /// what the language gives.
@@ -119,19 +134,25 @@ fn run_corpus_in(
             continue;
         }
         let (text, failed) = report(&name, &results);
-        print!("{text}");
+        for text in text.lines() {
+            status(&coloured(text));
+        }
         failures += failed;
     }
     if update {
         return Ok(());
     }
     if failures > 0 {
-        line(&format!(
-            "test result: FAILED. {failures} of {cases} cases failed"
+        status(&format!(
+            "test result: {}. {failures} of {cases} cases failed",
+            paint(BAD, "FAILED")
         ));
         Err(Failure::Found)
     } else {
-        line(&format!("test result: ok. {cases} cases"));
+        status(&format!(
+            "test result: {}. {cases} cases",
+            paint(GOOD, "ok")
+        ));
         Ok(())
     }
 }
