@@ -1,0 +1,94 @@
+langmeld 1
+
+language Mill {
+    extensions "mill"
+    comments {
+        line "//"
+        block "/*" "*/" nested
+    }
+    terminators { newline ";" }
+}
+
+tokens {
+    skip space = /[ \t\r\n]+/
+    word       = preset ident(ascii)
+    int        = preset int(dec, underscores)
+    string     = preset string(double, interpolate "{" "}" with Expr)
+    path       = preset string(single)
+}
+
+rule File = items:terminated(Item)*
+rule Item = Use | RecordDecl | FnDecl | Let | ExprStmt | If | While | For | Return
+
+rule Use        = "use" file:path
+rule RecordDecl = "record" name:Name "{" fields:sep(Field, ",") "}"
+rule Field      = name:FieldName ":" type:TypeRef
+rule FnDecl     = "fn" name:Name "(" params:sep(Param, ",") ")" result:ResultType? body:Block
+rule Param      = name:Name ":" type:TypeRef
+rule ResultType = "->" type:TypeRef
+
+rule TypeRef   = ListType | NamedType
+rule ListType  = "[" element:TypeRef "]"
+rule NamedType = name:TypeName
+
+rule Block      = "{" statements:terminated(Statement)* "}"
+rule Statement  = Let | ExprStmt | If | While | For | Return
+rule Let        = "let" name:Name annotation:Annotation? "=" value:Expr
+rule Annotation = ":" type:TypeRef
+rule ExprStmt   = target:Expr assignment:Assignment?
+rule Assignment = "=" value:Expr
+rule If         = "if" condition:Expr body:Block otherwise:Else?
+rule Else       = "else" branch:ElseBranch
+rule ElseBranch = If | Block
+rule While      = "while" condition:Expr body:Block
+rule For        = "for" name:Name "in" list:Expr body:Block
+rule Return     = "return" value:Expr?
+
+rule Name       = word
+rule NameRef    = word
+rule TypeName   = word
+rule FieldName  = word
+rule FieldValue = name:FieldName ":" value:Expr
+
+expr Expr {
+    atom    Number    = int
+    atom    Quoted    = string
+    atom    True      = "true"
+    atom    False     = "false"
+    atom    Variable  = NameRef
+    atom    Group     = "(" inner:Expr ")"
+    atom    ListValue = "[" items:sep(Expr, ",") "]"
+    atom    Make      = "new" type:TypeName "(" fields:sep(FieldValue, ",") ")"
+    prefix  Negate    "-"                         prec 9
+    prefix  Not       "not"                       prec 3
+    infix   Product   "*" | "/" | "%"             prec 7 left
+    infix   Sum       "+" | "-"                   prec 6 left
+    infix   Compare   "<" | "<=" | ">" | ">="     prec 5 none
+    infix   Equal     "==" | "!="                 prec 4 none
+    infix   Both      "and"                       prec 2 left
+    infix   Either    "or"                        prec 1 left
+    postfix Call      "(" args:sep(Expr, ",") ")" prec 10
+    postfix Index     "[" index:Expr "]"          prec 10
+    postfix Member    "." member:FieldName        prec 10
+}
+
+bind {
+    scope File, FnDecl, Block, For
+    RecordDecl.name defines type hoisted
+    FnDecl.name     defines value hoisted in parent
+    Param.name      defines value
+    Let.name        defines value after
+    For.name        defines value
+    Use.file        imports value from Use.file
+    Use.file        imports type from Use.file
+    NameRef         refers value
+    TypeName        refers type
+    Member.member   refers member of Member.operand
+}
+
+editor {
+    symbol RecordDecl kind struct name name
+    symbol FnDecl kind function name name
+    symbol Let kind variable name name
+    fold Block, RecordDecl
+}

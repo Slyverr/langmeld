@@ -1,0 +1,11 @@
+use 'shapes.mill'
+
+let p = new Point(x: 1, z: 2)
+let name: Text = area(p)
+print(p.depth + missing)
+
+fn broken(n: Int) -> Int {
+    if n > 0 {
+        return "positive"
+    }
+}

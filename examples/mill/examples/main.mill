@@ -1,0 +1,33 @@
+use 'shapes.mill'
+
+let rooms = [
+    new Rect(corner: new Point(x: 0, y: 0), width: 4, height: 3),
+    new Rect(corner: new Point(x: 4, y: 0), width: 2, height: 5),
+]
+
+let total = 0
+let largest = rooms[0]
+for room in rooms {
+    print(describe(room))
+    total = total + area(room)
+    if area(room) > area(largest) {
+        largest = room
+    }
+}
+
+print("total area: {total}")
+print("largest: {describe(largest)}")
+
+fn factorial(n: Int) -> Int {
+    if n <= 1 {
+        return 1
+    } else {
+        return n * factorial(n - 1)
+    }
+}
+
+let n = 1
+while n <= 5 and total > 0 {
+    print("{n}! = {factorial(n)}")
+    n = n + 1
+}

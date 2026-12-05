@@ -1,0 +1,35 @@
+=== text holds values
+let name = "Mill"
+print("{name} has {len(name)} letters")
+---
+Mill has 4 letters
+
+=== records and lists
+record Item { name: Text, count: Int }
+let items = [new Item(name: "nail", count: 3)] + [new Item(name: "screw", count: 5)]
+let total = 0
+for item in items {
+    total = total + item.count
+}
+print(total)
+---
+8
+
+=== the right side is skipped when the left decides
+let zero = 0
+print(zero != 0 and 1 / zero == 1)
+print(zero == 0 or 1 / zero == 1)
+---
+false
+true
+
+=== recursion
+fn fib(n: Int) -> Int {
+    if n < 2 {
+        return n
+    }
+    return fib(n - 1) + fib(n - 2)
+}
+print(fib(10))
+---
+55
