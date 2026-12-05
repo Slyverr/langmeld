@@ -7,14 +7,15 @@ use std::process::ExitCode;
 
 use clap::{Arg, ArgAction, ArgMatches, Args, Command, value_parser};
 use langmeld_ide::Served;
-use langmeld_ide::bind::Resolver;
+use langmeld_ide::bind::{Bindings, Project, Resolver};
 #[cfg(feature = "lsp")]
 use langmeld_ide::{ProjectFileKind, Server, StdioTransport};
 use langmeld_meta::Editor;
-use langmeld_syntax::{Diagnostic, Parse, SourceFile, explain};
+use langmeld_syntax::{Diagnostic, FileId, Parse, SourceFile, explain};
 
+use crate::files::{ProjectCheck, check_project};
 use crate::testing::run_stage;
-use crate::{Failure, Format, NAME, check_files_with, paint, run_corpus, status};
+use crate::{Failure, Format, NAME, paint, run_corpus, status};
 
 type Run<'l> = Box<dyn Fn(&ArgMatches) -> Result<(), Failure> + 'l>;
 type Host<'l> = Box<dyn Fn(&SourceFile, &Parse) -> Vec<Diagnostic> + 'l>;
@@ -26,6 +27,7 @@ pub(crate) type Stage<'l> = dyn Fn(&SourceFile, &Parse) -> Result<String, Vec<Di
 struct Checks<'a, 'l> {
     host: &'a Host<'l>,
     resolver: Option<&'a (dyn Resolver + 'l)>,
+    whole: Option<&'a ProjectCheck<'l>>,
 }
 
 #[cfg(feature = "lsp")]
@@ -35,6 +37,25 @@ impl langmeld_ide::LanguageHooks for Checks<'_, '_> {
             (self.host)(file, parse)
         } else {
             Vec::new()
+        }
+    }
+
+    fn checks_across_files(&self) -> bool {
+        self.whole.is_some()
+    }
+
+    fn project_diagnostics(
+        &self,
+        project: &Project<'_>,
+        bindings: &Bindings,
+        file: FileId,
+    ) -> Vec<Diagnostic> {
+        let parsed = project
+            .file(file)
+            .is_some_and(|file| file.parse().diagnostics.is_empty());
+        match self.whole {
+            Some(whole) if parsed => whole(project, bindings, file),
+            _ => Vec::new(),
         }
     }
 
@@ -66,6 +87,7 @@ pub struct App<'l> {
     commands: Vec<(Command, Run<'l>)>,
     host: Host<'l>,
     resolver: Option<Box<dyn Resolver + 'l>>,
+    whole: Option<Box<ProjectCheck<'l>>>,
     #[cfg(feature = "lsp")]
     project_files: Vec<ProjectFileKind>,
     explanations: BTreeMap<String, String>,
@@ -87,6 +109,7 @@ impl<'l> App<'l> {
             commands: Vec::new(),
             host: Box::new(|_, _| Vec::new()),
             resolver: None,
+            whole: None,
             #[cfg(feature = "lsp")]
             project_files: Vec::new(),
             explanations: BTreeMap::new(),
@@ -188,9 +211,24 @@ impl<'l> App<'l> {
         })
     }
 
+    /// Checks of the language's own that need other files, such as types: `check` and
+    /// the language server run it on each file that parses without problems, with the
+    /// project that holds the file, the files it imports and what their names mean. A
+    /// problem names its file by the ids of that project; one that names another file
+    /// than the one checked is not shown.
+    #[must_use]
+    pub fn check_project_with(
+        mut self,
+        check: impl Fn(&Project<'_>, &Bindings, FileId) -> Vec<Diagnostic> + 'l,
+    ) -> Self {
+        self.whole = Some(Box::new(check));
+        self
+    }
+
     /// The language's own checks, which `check` runs on files that parse without
     /// problems. What it reports is about the file it is given, whatever file a problem
-    /// names.
+    /// names; checks that need other files go to
+    /// [`check_project_with`](Self::check_project_with).
     #[must_use]
     pub fn check_with(
         mut self,
@@ -330,6 +368,7 @@ impl<'l> App<'l> {
         let hooks = Checks {
             host: &self.host,
             resolver: self.resolver.as_deref(),
+            whole: self.whole.as_deref(),
         };
         let server = self
             .project_files
@@ -362,7 +401,8 @@ impl<'l> App<'l> {
             _ => Format::Text,
         };
         let resolver = self.resolver.as_deref();
-        check_files_with(self.served, &paths, format, &self.host, resolver)
+        let whole = self.whole.as_deref();
+        check_project(self.served, &paths, format, &self.host, resolver, whole)
     }
 
     fn test(&self, matches: &ArgMatches) -> Result<(), Failure> {

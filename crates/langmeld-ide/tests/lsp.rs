@@ -1,8 +1,9 @@
 //! The language server, driven message by message.
 
+use langmeld_ide::bind::{Bindings, Project};
 use langmeld_ide::{LanguageHooks, Server};
 use langmeld_meta::{Loaded, Source, load_language};
-use langmeld_syntax::{Diagnostic, Parse, SourceFile, TextRange, TextSize};
+use langmeld_syntax::{Diagnostic, FileId, Parse, SourceFile, TextRange, TextSize};
 use serde_json::{Value, json};
 
 const URI: &str = "file:///work/main.shapes";
@@ -475,6 +476,52 @@ impl LanguageHooks for Checks {
         assert!(!file.text().contains("crash"), "asked to crash");
         vec!["square".to_owned()]
     }
+}
+
+/// Checks each file against the others, without names across files.
+struct Across;
+
+impl LanguageHooks for Across {
+    fn checks_across_files(&self) -> bool {
+        true
+    }
+
+    fn project_diagnostics(
+        &self,
+        project: &Project<'_>,
+        _: &Bindings,
+        file: FileId,
+    ) -> Vec<Diagnostic> {
+        if !project
+            .files()
+            .any(|file| file.source().text().contains("bad"))
+        {
+            return Vec::new();
+        }
+        let range = TextRange::new(0.into(), 3.into());
+        vec![Diagnostic::warning(
+            "SHAPES002",
+            file,
+            range,
+            "a file is bad",
+        )]
+    }
+}
+
+#[test]
+fn checks_across_files_publish_the_other_open_files_again() {
+    let loaded = shapes();
+    let (mut client, _) = Client::new(&loaded, Across, &["utf-8"]);
+    assert_eq!(client.open("let a = 1;"), Vec::<Value>::new());
+    let document = json!({ "uri": "file:///work/other.shapes", "languageId": "shapes",
+                           "version": 1, "text": "let bad = 1;" });
+    let replies = client.notify("textDocument/didOpen", json!({ "textDocument": document }));
+    let changed: Vec<_> = replies
+        .iter()
+        .filter(|reply| reply["params"]["uri"] == URI)
+        .collect();
+    assert_eq!(changed.len(), 1, "{replies:?}");
+    assert_eq!(changed[0]["params"]["diagnostics"][0]["code"], "SHAPES002");
 }
 
 #[test]
