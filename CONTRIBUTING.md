@@ -169,29 +169,49 @@ it is merged with **Rebase and merge**, which keeps each commit and a linear his
 
 ## Releases
 
-This section is for maintainers. Versions follow
-[Semantic Versioning](https://semver.org/): MAJOR for breaking changes, MINOR for features,
-PATCH for fixes.
+Only maintainers release. Contributors add their line under `## [Unreleased]` and leave
+version numbers and tags alone.
 
-A version is released from the pull request that holds its last changes. There is no
-separate pull request for the release.
+Versions follow [Semantic Versioning](https://semver.org/): MAJOR for breaking changes,
+MINOR for features, PATCH for fixes. While the version is 0.x, a breaking change bumps
+MINOR.
 
-1. As the last commit of that pull request, rename `## [Unreleased]` in
-   [CHANGELOG.md](CHANGELOG.md) to `## [X.Y.Z] - YYYY-MM-DD`, add a fresh empty
-   `## [Unreleased]` above it, and set `version` under `[workspace.package]` in
-   `Cargo.toml`, and in the entries for our own crates under `[workspace.dependencies]`
-   (a test fails when they differ). Update `Cargo.lock` and `fuzz/Cargo.lock` too.
-2. Commit as `chore(release): prepare vX.Y.Z`.
-3. Merge the pull request once every check passes.
-4. Tag the `chore(release)` commit on `main` `vX.Y.Z` with a signed tag and push the tag.
-   Merging gives commits new hashes, so tag the one on `main`, not the one on the branch.
-5. Pushing the tag runs the release workflow. It checks that the tag matches the workspace
-   version, builds the `langmeld` binaries for Linux, macOS and Windows, and creates the
-   GitHub Release with the changelog section as its notes.
-6. Publishing to crates.io happens in the same workflow when the repository variable
-   `PUBLISH_CRATES` is `true`. It publishes the five crates in dependency order with the
-   pinned toolchain, and skips a crate whose version is already on crates.io, so a failed
-   run can be repeated.
+### When to release
+
+Release a minor or major version when its features are ready. Release a patch at once for
+an urgent fix: a crash, a wrong result, a security problem or a broken install. Other fixes
+wait under `## [Unreleased]` until together they are worth an upgrade, or until the next
+minor version. Changes that users would not notice, such as tests, CI or refactoring, need
+no release.
+
+### How to release
+
+The release is one commit, `chore(release): prepare vX.Y.Z`, at the end of the pull request
+that holds the last changes. If those changes are already merged and nothing else is
+pending, open a pull request with only this commit.
+
+1. In [CHANGELOG.md](CHANGELOG.md), rename `## [Unreleased]` to
+   `## [X.Y.Z] - YYYY-MM-DD` and add a fresh empty `## [Unreleased]` above it.
+2. In `Cargo.toml`, set `version` under `[workspace.package]` and in the entries for our own
+   crates under `[workspace.dependencies]` (a test fails when they differ). Update
+   `Cargo.lock` and `fuzz/Cargo.lock` too.
+3. Commit, and merge the pull request once every check passes.
+4. Update `main`, then put a signed tag on the release commit and push it. Merging gives
+   commits new hashes, so tag the one on `main`, not the one on the branch.
+
+   ```sh
+   git switch main && git pull --ff-only
+   git log -1 --oneline                  # the chore(release) commit, or find its hash
+   git tag -s vX.Y.Z <hash> -m vX.Y.Z
+   git push origin vX.Y.Z
+   ```
+
+Pushing the tag runs the release workflow. It checks that the tag matches the workspace
+version, builds the `langmeld` binaries for Linux, macOS and Windows, and creates the GitHub
+Release with the changelog section as its notes. When the repository variable
+`PUBLISH_CRATES` is `true`, it also publishes the five crates to crates.io in dependency
+order, which cannot be undone. A crate whose version is already there is skipped, so a
+failed run can be repeated.
 
 ## Reporting issues
 
