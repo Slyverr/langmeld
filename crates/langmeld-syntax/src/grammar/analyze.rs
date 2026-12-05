@@ -39,8 +39,8 @@ type Set = BTreeSet<Text>;
 /// The most strings one set of lookahead strings may hold, and all of them together.
 /// With three tokens their number grows with the cube of the number of tokens, so a
 /// large grammar could take all memory.
-const MAX_SET: usize = 1 << 17;
-const MAX_ALL_SETS: usize = 1 << 22;
+const MAX_SET: usize = 1 << 15;
+const MAX_ALL_SETS: usize = 1 << 19;
 
 const EMPTY: Text = Text {
     len: 0,
@@ -73,18 +73,25 @@ fn nothing_more() -> Set {
 
 /// Every string of `a` followed by every string of `b`, cut to `k` tokens.
 fn join(a: &Set, b: &Set, k: usize) -> Set {
-    let mut joined = Set::new();
+    // Gathered in a list and made a set once, which is much cheaper than one at a time.
+    let mut joined: Vec<Text> = Vec::new();
+    let mut tidy_at = MAX_SET;
     // The strings of `b` cut to the room each length of `a` leaves. After one or two
     // tokens, few of them differ.
     let mut cut: [Option<Set>; LOOKAHEAD] = Default::default();
     for &start in a {
         if start.is_full(k) {
-            joined.insert(start);
+            joined.push(start);
             continue;
         }
         // The result is thrown away once it is too large.
-        if joined.len() > MAX_SET {
-            break;
+        if joined.len() > tidy_at {
+            joined.sort_unstable();
+            joined.dedup();
+            if joined.len() > MAX_SET {
+                break;
+            }
+            tidy_at = joined.len() + MAX_SET;
         }
         // A string that is not full is shorter than `k`.
         let length = usize::from(start.len);
@@ -105,10 +112,10 @@ fn join(a: &Set, b: &Set, k: usize) -> Set {
             for &token in &end.tokens[..usize::from(end.len)] {
                 text.push(token, k);
             }
-            joined.insert(text);
+            joined.push(text);
         }
     }
-    joined
+    joined.into_iter().collect()
 }
 
 fn token_of(kind: SyntaxKind) -> Token {

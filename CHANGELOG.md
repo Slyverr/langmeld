@@ -8,6 +8,11 @@ releases is described in [CONTRIBUTING.md](CONTRIBUTING.md#changelog).
 
 ## [Unreleased]
 
+### Changed
+
+- The analysis of how far a grammar has to look ahead is faster, and gives up sooner: a
+  grammar whose choices need very many combinations of tokens is refused as too costly.
+
 ### Fixed
 
 - A field written in more than one alternative of a choice, such as
