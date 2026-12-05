@@ -19,6 +19,7 @@ releases is described in [docs/releasing.md](docs/releasing.md).
   goes, and every place Langmeld calls it.
 - A new project has `src/checks.rs`, with a first check of its own that `check` and the
   language server show.
+- `Language::string_parts` and `StringPart`, the text and holes of a string with holes.
 
 ### Changed
 

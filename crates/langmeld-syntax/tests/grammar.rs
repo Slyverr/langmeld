@@ -2336,6 +2336,35 @@ mod places {
     }
 
     #[test]
+    fn a_hole_that_holds_a_token_is_among_the_parts_of_its_string() {
+        use langmeld_syntax::ast::StringPart;
+
+        let mut quotes = StringPreset::default();
+        quotes.double = true;
+        let language = Language::builder("Holes")
+            .token(Token::skip("space", r"\s+"))
+            .token(Token::preset("word", Preset::Ident(IdentStyle::Ascii)))
+            .token(Token::interpolated("string", quotes, "{", "}", "word"))
+            .rule("File", many(r("string")))
+            .build()
+            .expect("the grammar is valid");
+        let source = SourceFile::new(FileId::new(0), "x", "\"a { b } c\"").expect("small");
+        let parsed = parse(&language, &source);
+        assert!(parsed.diagnostics.is_empty(), "{:?}", parsed.diagnostics);
+        let string = parsed.syntax().first_child().expect("a string");
+        let parts: Vec<_> = language
+            .string_parts(&string)
+            .into_iter()
+            .map(|part| match part {
+                StringPart::Text(token) => format!("text {}", token.text()),
+                StringPart::Hole(node) => format!("node {}", node.text()),
+                StringPart::HoleToken(token) => format!("token {}", token.text()),
+            })
+            .collect();
+        assert_eq!(parts, ["text a ", "token b", "text  c"]);
+    }
+
+    #[test]
     fn interpolated_strings_hold_their_holes_as_expressions() {
         let mut quotes = StringPreset::default();
         quotes.double = true;
