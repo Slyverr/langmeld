@@ -142,13 +142,35 @@ impl<'l> App<'l> {
     }
 
     /// The language's own checks, which `check` runs on files that parse without
-    /// problems.
+    /// problems. What it reports is about the file it is given, whatever file a problem
+    /// names.
     #[must_use]
     pub fn check_with(
         mut self,
         check: impl Fn(&SourceFile, &Parse) -> Vec<Diagnostic> + 'l,
     ) -> Self {
-        self.host = Box::new(check);
+        self.host = Box::new(move |file, parse| {
+            let mut found = check(file, parse);
+            // Ids made elsewhere, such as in a project of the check's own, would show a
+            // problem in whichever file of ours has the same number.
+            for problem in &mut found {
+                // Labels and fixes that named another file than their problem cannot
+                // be placed, so they are left out.
+                let named = problem.file;
+                problem.file = file.id();
+                problem.labels.retain(|label| label.file == named);
+                for label in &mut problem.labels {
+                    label.file = file.id();
+                }
+                problem
+                    .fixes
+                    .retain(|fix| fix.edits.iter().all(|edit| edit.file == named));
+                for edit in problem.fixes.iter_mut().flat_map(|fix| &mut fix.edits) {
+                    edit.file = file.id();
+                }
+            }
+            found
+        });
         self
     }
 
@@ -419,5 +441,35 @@ impl<'l> App<'l> {
     /// Runs the command that the program was started with.
     pub fn run(&self) -> ExitCode {
         ExitCode::from(self.run_from(std::env::args_os()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use langmeld_syntax::pattern::{lit, many};
+    use langmeld_syntax::{Diagnostic, FileId, Label, Language, SourceFile, TextRange, parse};
+
+    use super::App;
+
+    #[test]
+    fn a_label_in_another_file_is_left_out_of_the_problem_of_a_check() {
+        let language = Language::builder("Bangs")
+            .rule("File", many(lit("!")))
+            .build()
+            .expect("the grammar is valid");
+        let file = SourceFile::new(FileId::new(7), "x", "!!").expect("small");
+        let range = TextRange::new(0.into(), 1.into());
+        let (first, other) = (FileId::new(0), FileId::new(1));
+        let app = App::new(&language).check_with(move |_, _| {
+            vec![
+                Diagnostic::error("BANG1", first, range, "no")
+                    .label(Label::new(first, range, "here"))
+                    .label(Label::new(other, range, "elsewhere")),
+            ]
+        });
+        let found = (app.host)(&file, &parse(&language, &file));
+        assert_eq!(found[0].file, file.id());
+        assert_eq!(found[0].labels.len(), 1);
+        assert_eq!(found[0].labels[0].file, file.id());
     }
 }

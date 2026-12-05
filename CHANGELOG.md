@@ -39,6 +39,8 @@ releases is described in [docs/releasing.md](docs/releasing.md).
   handler, and refuses a rule called `Self`.
 - `explain` takes a code in small letters too.
 - `init --lib` uses the `langmeld` of `[workspace.dependencies]` where there is one.
+- A problem from `App::check_with` is shown in the file being checked, also when it was
+  made with the file ids of another project.
 
 ## [0.8.1] - 2026-12-05
 
