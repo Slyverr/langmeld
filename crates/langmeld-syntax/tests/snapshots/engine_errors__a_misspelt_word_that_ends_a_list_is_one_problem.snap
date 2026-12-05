@@ -1,0 +1,12 @@
+---
+source: crates/langmeld-syntax/tests/engine_errors.rs
+expression: "report(grammar,\n&[\"use a form c done\", \"use a, b fom c done use d from c done\",\n\"use a fromm c done\", \"use a b from c done\",])"
+---
+"use a form c done"
+  6..10 expected `,` or `from`, found `form`
+"use a, b fom c done use d from c done"
+  9..12 expected `,` or `from`, found `fom`
+"use a fromm c done"
+  6..11 expected `,` or `from`, found `fromm`
+"use a b from c done"
+  6..7 expected `,` or `from`, found `b`

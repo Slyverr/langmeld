@@ -215,6 +215,19 @@ impl<'l> Engine<'l> {
         }
     }
 
+    /// Whether the current identifier, on the same line, is one slip away from one of
+    /// the words in `literals`.
+    fn at_misspelt_word(&self, literals: &[SyntaxKind], p: &mut Parser<'_>) -> bool {
+        let current = p.current();
+        if !self.language.lexer.is_identifier(current) || p.on_new_line() {
+            return false;
+        }
+        let found = p.current_text();
+        literals
+            .iter()
+            .any(|&literal| one_slip(found, self.name(literal)))
+    }
+
     /// Parses one part. `context` describes the rule it is in.
     fn exec(&self, node: NodeId, context: &'l str, p: &mut Parser<'_>) -> bool {
         let language = self.language;
@@ -353,6 +366,15 @@ impl<'l> Engine<'l> {
                         continue;
                     }
                     if self.holds(follow, p) {
+                        break;
+                    }
+                    if self.at_misspelt_word(follow_literals, p) {
+                        // The word that ends the list was meant: reading it as an item
+                        // would report everything after it too.
+                        for &literal in follow_literals {
+                            p.at(literal);
+                        }
+                        p.error_expected();
                         break;
                     }
                     if decide(language, table, p) == Some(ENTER) {
@@ -621,5 +643,32 @@ impl<'l> Engine<'l> {
             left = marker.complete(p, next.node);
         }
         true
+    }
+}
+
+/// Whether `written` is `word` with one letter changed, left out or added, or with two
+/// neighbours swapped. Words shorter than three letters are too alike to tell.
+fn one_slip(written: &str, word: &str) -> bool {
+    let word: Vec<char> = word.chars().collect();
+    if word.len() < 3 || !word.iter().all(|c| c.is_alphabetic()) {
+        return false;
+    }
+    // A longer text cannot be one slip away, however long it is.
+    let written: Vec<char> = written.chars().take(word.len() + 2).collect();
+    let same = written
+        .iter()
+        .zip(&word)
+        .take_while(|(a, b)| a == b)
+        .count();
+    let (Some(written), Some(word)) = (written.get(same..), word.get(same..)) else {
+        return false;
+    };
+    match (written, word) {
+        ([], []) => false,
+        ([a, b, rest @ ..], [c, d, other @ ..]) if a == d && b == c && rest == other => true,
+        ([_, rest @ ..], [_, other @ ..]) if rest == other => true,
+        ([_, rest @ ..], other) if rest == other => true,
+        (rest, [_, other @ ..]) => rest == other,
+        _ => false,
     }
 }

@@ -98,3 +98,31 @@ fn contextual_words_end_lists_and_stand_in_for_each_other() {
         ]
     ));
 }
+
+#[test]
+fn a_misspelt_word_that_ends_a_list_is_one_problem() {
+    let grammar = base()
+        .contextual(["use", "from", "done"])
+        .rule("File", many(r("Use")))
+        .rule(
+            "Use",
+            seq![
+                lit("use"),
+                sep(r("Name"), ","),
+                lit("from"),
+                r("Name"),
+                lit("done")
+            ],
+        )
+        .rule("Name", r("ident"));
+    insta::assert_snapshot!(report(
+        grammar,
+        &[
+            "use a form c done",
+            "use a, b fom c done use d from c done",
+            "use a fromm c done",
+            // Not like `from`, so a separator is missing.
+            "use a b from c done",
+        ]
+    ));
+}
