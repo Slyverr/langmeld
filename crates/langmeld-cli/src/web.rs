@@ -44,8 +44,11 @@ pub(crate) fn run(path: &Path, local: Option<&str>) -> Result<(), Failure> {
     let extension = loaded.language.extensions().next().unwrap_or("txt");
     let program = std::fs::read_to_string(found.dir.join(format!("examples/hello.{extension}")))
         .unwrap_or_default();
-    let interpreter = std::fs::read_to_string(found.dir.join("src/interp.rs"))
-        .is_ok_and(|text| text.contains("pub fn run(file: &File"));
+    // Projects made before 0.9 have the interpreter in one file.
+    let interpreter = ["src/interp/mod.rs", "src/interp.rs"].iter().any(|path| {
+        std::fs::read_to_string(found.dir.join(path))
+            .is_ok_and(|text| text.contains("pub fn run(file: &File"))
+    });
     let evaluate = if interpreter {
         include_str!("../templates/web/evaluate_run.rs")
     } else {

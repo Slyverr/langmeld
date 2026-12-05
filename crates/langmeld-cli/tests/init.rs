@@ -33,8 +33,11 @@ fn a_new_language_is_a_project_of_its_own_that_the_command_can_check_and_test() 
             "examples/hello.tiny",
             "langmeld.toml",
             "language/main.langmeld",
+            "src/checks.rs",
             "src/cli.rs",
-            "src/interp.rs",
+            "src/interp/expressions.rs",
+            "src/interp/mod.rs",
+            "src/interp/statements.rs",
             "src/lib.rs",
             "src/main.rs"
         ]
@@ -345,6 +348,8 @@ fn rules_and_handlers_are_added_to_a_project() {
     );
     let handlers = fs::read_to_string(project.join("src/handlers.rs")).expect("written");
     assert_eq!(handlers.matches("use crate::syntax;").count(), 1);
+    let library = fs::read_to_string(project.join("src/lib.rs")).expect("there");
+    assert_eq!(library.matches("pub mod handlers;").count(), 1, "{library}");
     assert!(
         handlers.contains("pub fn print(node: &syntax::Print)"),
         "{handlers}"

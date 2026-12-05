@@ -119,9 +119,35 @@ pub(crate) fn handler(node: &str, path: Option<&Path>) -> Result<(), Failure> {
              let _ = node;\n}}\n"
         ),
     )?;
+    let declared = declare(&project.dir.join("src").join("lib.rs"), "handlers")?;
+    let rest = if declared {
+        ""
+    } else {
+        " Declare the module with `pub mod handlers;`."
+    };
     line(&format!(
-        "Added `{function}` to {}. Declare the module with `pub mod handlers;` in src/lib.rs.",
+        "Added `{function}` to {}.{rest}",
         handlers.display()
     ));
     Ok(())
+}
+
+/// Declares a public module in a library, unless it is declared already. Whether the
+/// library has the declaration afterwards: without a library there is none.
+fn declare(library: &Path, module: &str) -> Result<bool, Failure> {
+    if !library.is_file() {
+        return Ok(false);
+    }
+    let text = read(library)?;
+    let declared = |line: &str| {
+        let line = line.trim();
+        let line = line.strip_prefix("pub ").unwrap_or(line);
+        line.strip_prefix("mod ")
+            .is_some_and(|rest| rest.strip_suffix(';') == Some(module))
+    };
+    if !text.lines().any(declared) {
+        let gap = if text.ends_with('\n') { "" } else { "\n" };
+        append(library, &format!("{gap}\npub mod {module};\n"))?;
+    }
+    Ok(true)
 }

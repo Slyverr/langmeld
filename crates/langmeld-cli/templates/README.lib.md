@@ -28,7 +28,8 @@ langmeld explain {{CODE}}001          # what a diagnostic means
 | To change | Edit |
 |-----------|------|
 | What can be written | `language/main.langmeld` |
-| What programs do | `src/interp.rs` |
+| What programs do | `src/interp/`: statements and expressions |
+| What is checked before they run | `src/checks.rs` |
 | The commands | `src/cli.rs` |
 | What the parser should give | `corpus/*.txt` |
 

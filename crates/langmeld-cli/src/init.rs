@@ -169,8 +169,20 @@ fn files(names: &Names, source: &str, layout: Layout, library: bool) -> Vec<(Str
             text(include_str!("../templates/cli.rs")),
         ),
         (
-            "src/interp.rs".to_owned(),
-            text(include_str!("../templates/interp.rs")),
+            "src/checks.rs".to_owned(),
+            text(include_str!("../templates/checks.rs")),
+        ),
+        (
+            "src/interp/mod.rs".to_owned(),
+            text(include_str!("../templates/interp/mod.rs")),
+        ),
+        (
+            "src/interp/statements.rs".to_owned(),
+            text(include_str!("../templates/interp/statements.rs")),
+        ),
+        (
+            "src/interp/expressions.rs".to_owned(),
+            text(include_str!("../templates/interp/expressions.rs")),
         ),
         (
             "corpus/basics.txt".to_owned(),

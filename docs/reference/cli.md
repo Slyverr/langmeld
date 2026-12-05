@@ -10,7 +10,7 @@ with `cargo run -p langmeld-cli -- <command>`.
 | `init NAME [--bins LAYOUT]` | Writes a new language project: grammar, interpreter, command line and corpus |
 | `init --lib PATH [--bins LAYOUT]` | Adds a language crate at `PATH` to the workspace around it, and to its list of members |
 | `generate rule NAME [--path PATH]` | Adds a rule to the grammar |
-| `generate handler NODE [--path PATH]` | Adds a function that handles a node to `src/handlers.rs` |
+| `generate handler NODE [--path PATH]` | Adds a function that handles a node to `src/handlers.rs`, and declares that module in `src/lib.rs` |
 | `check [PATH] [--explain] [--exhaustive]` | Shows the problems of a grammar. `--explain` lists the choices that look more than one token ahead; `--exhaustive` lists the nodes that the project's code in `src` never handles |
 | `lsp` | Serves `.langmeld` files to editors on standard input and output: syntax errors, the problems of the grammar for the whole project the file is in, outline, folding, colours, selection ranges, keyword completion and go-to-definition on rule, expression and token names. The option `--stdio`, which editors add, is accepted and does nothing |
 | `package vscode [PATH] [--out DIR] [--langmeld]` | Writes a Visual Studio Code extension for the language of the project at `PATH`, from the grammar and [`langmeld.toml`](langmeld-toml.md): language configuration, a TextMate grammar for colours, and the client that starts the server. `--langmeld` makes the extension for `.langmeld` files instead; `--out` overrides the folder, which is `editors/vscode` unless `package.vscode.out` says otherwise |

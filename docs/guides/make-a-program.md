@@ -12,7 +12,8 @@ cargo run -- run examples/hello.shapes
 ```
 
 The new project has a small language that runs at once. Its `README.md` says which file to
-change for what, and what to run to check, test and explain it; `cargo run -- test` runs
+change for what, and what to run to check, test and explain it ([The Rust side](the-rust-side.md)
+explains its folders); `cargo run -- test` runs
 the cases in `corpus/`. The rest of this page explains the parts. The
 [Calc example](../../examples/calc) is a complete language built this way: a grammar, an
 interpreter and a command line.

@@ -19,7 +19,8 @@ You need [Rust](https://rustup.rs/).
 | To change | Edit |
 |-----------|------|
 | What can be written | `language/main.langmeld` |
-| What programs do | `src/interp.rs` |
+| What programs do | `src/interp/`: statements and expressions |
+| What is checked before they run | `src/checks.rs` |
 | The commands | `src/cli.rs` |
 | What editors show | `editor { }` in `language/main.langmeld` |
 | What the parser should give | `corpus/*.txt` |

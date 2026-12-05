@@ -8,6 +8,24 @@ releases is described in [CONTRIBUTING.md](CONTRIBUTING.md#changelog).
 
 ## [Unreleased]
 
+### Added
+
+- A guide to the Rust side of a language: what Rust sees of a grammar, where the code
+  goes, and every place Langmeld calls it.
+- A new project has `src/checks.rs`, with a first check of its own that `check` and the
+  language server show.
+
+### Changed
+
+- A new project's interpreter is a folder, `src/interp/`, with statements and expressions
+  in files of their own. Calc is laid out the same way. Projects made earlier need no change.
+- `generate handler` declares the `handlers` module in `src/lib.rs`.
+
+### Fixed
+
+- A misspelt word that ends a list, such as `form` for `from`, is reported once instead of
+  being read as another item, with further problems after it.
+
 ## [0.8.1] - 2026-12-05
 
 ### Changed
