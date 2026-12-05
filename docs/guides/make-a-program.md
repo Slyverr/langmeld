@@ -165,7 +165,8 @@ the trees, such as a runtime that must not depend on the parser, leaves them out
 ## In a project that exists
 
 `langmeld init --lib crates/shapes-lang` adds one crate to the workspace around that folder,
-and adds it to the list of members. It holds what is about the language, from text to
+and adds it to the list of members. Where the workspace lists `langmeld` in
+`[workspace.dependencies]`, the crate uses that one. It holds what is about the language, from text to
 meaning: the grammar, `build.rs`, the typed trees, checks and the interpreter. Name it
 after the language, not after Langmeld. It writes no program and changes nothing else, so
 programs, runtimes and other crates stay where they are:

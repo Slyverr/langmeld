@@ -38,6 +38,7 @@ releases is described in [docs/releasing.md](docs/releasing.md).
 - `generate` accepts the path of the root file of a project, explains that a choice has no
   handler, and refuses a rule called `Self`.
 - `explain` takes a code in small letters too.
+- `init --lib` uses the `langmeld` of `[workspace.dependencies]` where there is one.
 
 ## [0.8.1] - 2026-12-05
 
