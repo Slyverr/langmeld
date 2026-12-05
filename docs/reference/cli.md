@@ -32,6 +32,10 @@ default. In a folder it reads [`langmeld.toml`](langmeld-toml.md), and otherwise
 `language/main.langmeld`. Commands read grammars without the code of their `extern`
 declarations.
 
+Problems are shown in colour on a terminal. `NO_COLOR` turns colour off and
+`CLICOLOR_FORCE` turns it on where the output is not a terminal. This holds for the
+programs of languages too.
+
 ## The programs of languages
 
 `langmeld::cli::App` (see [Make a program](../guides/make-a-program.md)) gives a language's

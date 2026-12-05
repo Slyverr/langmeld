@@ -4,9 +4,7 @@
 use std::path::Path;
 
 use langmeld_cli::{Failure, line, read};
-use langmeld_meta::{
-    Layout, MANIFEST_NAME, Manifest, Source, grammar_language, load_language, render,
-};
+use langmeld_meta::{Layout, MANIFEST_NAME, Manifest, Source, grammar_language, load_language};
 use langmeld_syntax::{FileId, Language, Severity, SourceFile};
 use serde_json::{Map, Value, json};
 
@@ -319,7 +317,9 @@ fn settings(folder: &Path) -> Result<Manifest, Failure> {
     let file = SourceFile::new(FileId::new(0), path.display().to_string(), read(&path)?)
         .map_err(|problem| Failure::Unable(problem.to_string()))?;
     Manifest::parse(&file).map_err(|problems| {
-        langmeld_cli::error_line(render(std::slice::from_ref(&file), &problems).trim_end());
+        langmeld_cli::error_line(
+            langmeld_meta::render_styled(std::slice::from_ref(&file), &problems).trim_end(),
+        );
         Failure::Found
     })
 }
@@ -336,7 +336,9 @@ pub(crate) fn run(path: &Path, out: Option<&Path>, grammar: bool) -> Result<(), 
     } else {
         let found = project::find(path).map_err(project::Refused::failure)?;
         loaded = load_language(Source::path(&found.root).generic()).map_err(|error| {
-            langmeld_cli::error_line(error.rendered().trim_end());
+            langmeld_cli::error_line(
+                langmeld_meta::render_styled(&error.files, &error.diagnostics).trim_end(),
+            );
             let errors = error
                 .diagnostics
                 .iter()

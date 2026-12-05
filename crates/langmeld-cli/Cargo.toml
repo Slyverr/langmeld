@@ -24,6 +24,7 @@ default = ["lsp"]
 lsp = ["langmeld-ide/lsp"]
 
 [dependencies]
+anstream.workspace = true
 clap.workspace = true
 langmeld-ide.workspace = true
 langmeld-meta.workspace = true

@@ -43,7 +43,9 @@ fn open(path: Option<&Path>) -> Result<(Project, Loaded), Failure> {
     let found =
         project::find(path.unwrap_or_else(|| Path::new("."))).map_err(project::Refused::failure)?;
     let loaded = load_language(Source::path(&found.root).generic()).map_err(|error| {
-        langmeld_cli::error_line(error.rendered().trim_end());
+        langmeld_cli::error_line(
+            langmeld_meta::render_styled(&error.files, &error.diagnostics).trim_end(),
+        );
         Failure::Found
     })?;
     Ok((found, loaded))

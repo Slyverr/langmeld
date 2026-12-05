@@ -29,4 +29,4 @@ pub use load::{Files, LoadError, Loaded, MemoryFiles, Source, load_language, ren
 pub use manifest::{
     Bins, DEFAULT_ROOT, FILE_NAME as MANIFEST_NAME, Layout, Manifest, Package, Project, VsCode,
 };
-pub use render::{place, render};
+pub use render::{place, render, render_styled};

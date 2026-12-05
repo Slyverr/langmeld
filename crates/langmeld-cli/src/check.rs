@@ -3,7 +3,7 @@
 use std::path::Path;
 use std::process::ExitCode;
 
-use langmeld_meta::{Loaded, Source, load_language, render_warnings};
+use langmeld_meta::{Loaded, Source, load_language, render_styled};
 use langmeld_syntax::Severity;
 
 use langmeld_cli::{Failure, error_line};
@@ -42,8 +42,11 @@ pub(crate) fn run(path: &Path, explain: bool, exhaustive: bool) -> ExitCode {
     let root = shown(&found.root);
     match load_language(Source::path(&found.root).generic()) {
         Ok(loaded) => {
-            let warnings = render_warnings(&loaded);
-            eprint!("{warnings}");
+            let warnings: Vec<_> = (loaded.language.warnings().iter())
+                .filter(|found| found.severity == Severity::Warning)
+                .cloned()
+                .collect();
+            anstream::eprint!("{}", render_styled(&loaded.files, &warnings));
             let count = loaded.language.warnings().len();
             let warned = format!("{count} warning{}", if count == 1 { "" } else { "s" });
             println!(
@@ -68,7 +71,7 @@ pub(crate) fn run(path: &Path, explain: bool, exhaustive: bool) -> ExitCode {
             ExitCode::SUCCESS
         }
         Err(error) => {
-            eprint!("{}", error.rendered());
+            anstream::eprint!("{}", render_styled(&error.files, &error.diagnostics));
             let count = error
                 .diagnostics
                 .iter()

@@ -4,7 +4,7 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use langmeld_meta::corpus::render_parse;
-use langmeld_meta::{Source, load_language};
+use langmeld_meta::{Source, load_language, render_styled};
 use langmeld_syntax::{FileId, Severity, SourceFile, parse};
 
 use crate::project::{self, shown};
@@ -20,7 +20,7 @@ pub(crate) fn run(grammar: &Path, file: &Path) -> ExitCode {
     let loaded = match load_language(Source::path(&root).generic()) {
         Ok(loaded) => loaded,
         Err(error) => {
-            eprint!("{}", error.rendered());
+            anstream::eprint!("{}", render_styled(&error.files, &error.diagnostics));
             eprintln!(
                 "error: {} has problems, so it cannot parse files",
                 shown(&root)
