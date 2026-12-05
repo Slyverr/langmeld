@@ -13,6 +13,11 @@ releases is described in [docs/releasing.md](docs/releasing.md).
 - The `langmeld` command is built with `serde_json` 1.0.157, which fixes RUSTSEC-2026-0649,
   RUSTSEC-2026-0650 and RUSTSEC-2026-0659.
 
+### Fixed
+
+- A misspelt word that ends a list, such as `form` for `from`, is reported once instead of
+  being read as another item, with further problems after it.
+
 ## [0.8.1] - 2026-12-05
 
 ### Changed
