@@ -8,6 +8,8 @@ releases is described in [CONTRIBUTING.md](CONTRIBUTING.md#changelog).
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-05
+
 ### Changed
 
 - The analysis of how far a grammar has to look ahead is faster, and gives up sooner: a
