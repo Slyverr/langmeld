@@ -29,7 +29,7 @@ with every problem, each with its place.
 | A choice of rules, `rule Item = Let \| Print` | An enum `Item` with a variant of each rule's name |
 | An `expr Expr { … }` | An enum `Expr` with a variant for each atom and operator |
 | A token declared by name, `number` | A struct `NumberToken` over a `SyntaxToken`, with `cast`, `text`, `range` and `syntax` |
-| A string with holes | The node that its rule is, like any other |
+| A string with holes | The node that its rule is, like any other; `Language::string_parts` gives its text and holes |
 | A part labelled `value` | A method `value()` on the node |
 | A part that can be one of several rules | An enum named for the node and the label, such as `LetValue` |
 | The whole grammar | `trait Visitor`, `fn visit`, `fn source()`, `fn loaded()` and `fn language()` |

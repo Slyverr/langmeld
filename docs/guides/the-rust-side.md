@@ -70,6 +70,13 @@ To add `assert 1 + 1;`:
 if you would rather start there. `langmeld check --exhaustive` lists the nodes that your
 code never names.
 
+## Text with holes
+
+The node of a string with holes has no typed methods of its own.
+`syntax::language().string_parts(node)` gives its parts in order: `StringPart::Text` with
+the token as written, escapes included, and `StringPart::Hole` with the node of the
+expression or rule, which its `cast` turns into the typed one.
+
 ## Where Langmeld calls your code
 
 There is no trait for a whole language, and none for stages such as type checking or

@@ -20,6 +20,19 @@ pub trait AstNode: Sized {
     }
 }
 
+/// A part of a string with holes, as [`Language::string_parts`](crate::Language::string_parts)
+/// gives them.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum StringPart {
+    /// Text as written between the quotes and the holes, escapes and all.
+    Text(crate::SyntaxToken),
+    /// What a hole holds, when the content of the string's holes is a rule or an
+    /// expression.
+    Hole(SyntaxNode),
+    /// What a hole holds, when that content is a token.
+    HoleToken(crate::SyntaxToken),
+}
+
 /// The children of `node`, from after the first `after` token to before the first
 /// `before` token that follows. Without `after` they start at the first child, and
 /// without `before` they end at the last one. If there is no `after` token, there are
