@@ -70,7 +70,9 @@ fn source_of(library: &Path, manifest: &str) -> Option<String> {
 pub(crate) fn run(path: &Path, local: Option<&str>) -> Result<(), Failure> {
     let found = project::find(path).map_err(project::Refused::failure)?;
     let loaded = load_language(Source::path(&found.root).generic()).map_err(|error| {
-        langmeld_cli::error_line(error.rendered().trim_end());
+        langmeld_cli::error_line(
+            langmeld_meta::render_styled(&error.files, &error.diagnostics).trim_end(),
+        );
         Failure::Found
     })?;
     let manifest = read(&found.dir.join("Cargo.toml"))?;

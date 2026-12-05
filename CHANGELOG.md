@@ -12,6 +12,9 @@ releases is described in [docs/releasing.md](docs/releasing.md).
 
 - `LM-G017`, a warning about a token whose pattern can never match because other tokens win
   every text it matches, such as `/select/` declared after the identifier.
+- Problems are shown in colour on a terminal, by `langmeld` and by the programs of
+  languages. `NO_COLOR` turns it off. `langmeld_meta::render_styled` gives the coloured
+  text.
 
 ## [0.8.2] - 2026-12-26
 

@@ -69,7 +69,7 @@ pub(crate) fn find(path: &Path) -> Result<Project, Refused> {
         let file = SourceFile::new(FileId::new(0), name, text)
             .map_err(|error| Refused(format!("error: {error}")))?;
         Manifest::parse(&file).map_err(|problems| {
-            Refused(langmeld_meta::render(
+            Refused(langmeld_meta::render_styled(
                 std::slice::from_ref(&file),
                 &problems,
             ))

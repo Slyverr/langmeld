@@ -276,6 +276,7 @@ dependencies = [
 name = "langmeld-cli"
 version = "0.8.2"
 dependencies = [
+ "anstream",
  "clap",
  "langmeld-ide",
  "langmeld-meta",

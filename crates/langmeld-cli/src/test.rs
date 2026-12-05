@@ -4,7 +4,7 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use langmeld_cli::{Failure, error_line, run_corpus};
-use langmeld_meta::{Source, load_language};
+use langmeld_meta::{Source, load_language, render_styled};
 
 use crate::project::{self, shown};
 
@@ -22,7 +22,7 @@ pub(crate) fn run(path: &Path, update: bool) -> ExitCode {
     let loaded = match load_language(Source::path(&found.root).generic()) {
         Ok(loaded) => loaded,
         Err(error) => {
-            eprint!("{}", error.rendered());
+            anstream::eprint!("{}", render_styled(&error.files, &error.diagnostics));
             eprintln!(
                 "error: {} has problems, so its corpus cannot be run",
                 shown(&found.root)
