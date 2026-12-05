@@ -45,3 +45,42 @@ what gets built next.
   expression, told apart by the second token
 - **Status:** will not fix
 
+### 2026-12-05: a program cannot check a file with the others it uses
+
+- **Language:** Mill (`examples/mill`)
+- **Task:** showing type problems in `check` and the editor
+- **Problem:** `App::check_with` gives one file. The editor server has `project_diagnostics`, but `App` offers no way to give it one
+- **Workaround:** the check reads the used files from the disk again for every file, so unsaved changes in other editor tabs are not seen
+- **Status:** open
+
+### 2026-12-05: problems of another project show in the wrong file
+
+- **Language:** Mill (`examples/mill`)
+- **Task:** reporting from a `Project` made inside `check_with`
+- **Problem:** file ids count from zero in each project, so a diagnostic was shown, without any error, in a different file
+- **Workaround:** set `Diagnostic::file` to the id of the file given
+- **Status:** open
+
+### 2026-12-05: generated code makes Clippy warn
+
+- **Language:** Mill (`examples/mill`)
+- **Task:** running Clippy on the example
+- **Problem:** three token kinds in a row were written as `37 | 38 | 39`
+- **Workaround:** none needed
+- **Status:** fixed in 0.9.0
+
+### 2026-12-05: the holes of a text have no accessor
+
+- **Language:** Mill (`examples/mill`)
+- **Task:** checking and lowering `"a {b} c"`
+- **Problem:** the node of the string has no method for its parts or holes, so code walks its descendants and tokens by hand; a first attempt recursed until the stack overflowed
+- **Workaround:** walk the children and tell quotes and braces apart by their text
+- **Status:** open
+
+### 2026-12-05: `init --lib` ignores the versions of a workspace
+
+- **Language:** Mill (`examples/mill`)
+- **Task:** adding the example to this repository
+- **Problem:** it writes `langmeld = { version = … }` even where the workspace lists `langmeld` in `[workspace.dependencies]`
+- **Workaround:** edit the manifest
+- **Status:** open

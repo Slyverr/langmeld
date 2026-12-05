@@ -1,0 +1,25 @@
+[package]
+name = "mill"
+description = "The Mill example language: a statically typed language with records, functions and files."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[[bin]]
+name = "mill"
+path = "src/main.rs"
+
+[dependencies]
+langmeld = { workspace = true, features = ["cli", "kit", "lsp"] }
+
+[dev-dependencies]
+assert_cmd.workspace = true
+
+[build-dependencies]
+langmeld.workspace = true
+
+[lints]
+workspace = true

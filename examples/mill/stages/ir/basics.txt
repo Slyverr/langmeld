@@ -1,0 +1,46 @@
+=== a call and a loop
+fn double(n: Int) -> Int {
+    return n * 2
+}
+for i in [1, 2] {
+    print(double(i))
+}
+---
+double(n):
+    0  Enter
+    1  Load("n")
+    2  Int(2)
+    3  Binary("*")
+    4  Return
+    5  Leave
+main():
+    0  Enter
+    1  Int(1)
+    2  Int(2)
+    3  List(2)
+    4  Define("#list0")
+    5  Int(0)
+    6  Define("#place0")
+    7  Load("#place0")
+    8  Load("#list0")
+    9  Call("len", 1)
+   10  Binary("<")
+   11  JumpIfFalse(29)
+   12  Enter
+   13  Load("#list0")
+   14  Load("#place0")
+   15  Index
+   16  Define("i")
+   17  Enter
+   18  Load("i")
+   19  Call("double", 1)
+   20  Call("print", 1)
+   21  Drop
+   22  Leave
+   23  Leave
+   24  Load("#place0")
+   25  Int(1)
+   26  Binary("+")
+   27  Store("#place0")
+   28  Jump(7)
+   29  Leave

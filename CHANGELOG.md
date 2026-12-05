@@ -10,6 +10,8 @@ releases is described in [CONTRIBUTING.md](CONTRIBUTING.md#changelog).
 
 ### Added
 
+- Mill, an example of a statically typed language with records, functions and several
+  files.
 - A guide to the Rust side of a language: what Rust sees of a grammar, where the code
   goes, and every place Langmeld calls it.
 - A new project has `src/checks.rs`, with a first check of its own that `check` and the
@@ -23,6 +25,7 @@ releases is described in [CONTRIBUTING.md](CONTRIBUTING.md#changelog).
 
 ### Fixed
 
+- Generated code no longer makes Clippy warn about token kinds written one by one.
 - A misspelt word that ends a list, such as `form` for `from`, is reported once instead of
   being read as another item, with further problems after it.
 

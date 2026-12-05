@@ -1,0 +1,11 @@
+// Records and functions that other files use.
+record Point { x: Int, y: Int }
+record Rect { corner: Point, width: Int, height: Int }
+
+fn area(rect: Rect) -> Int {
+    return rect.width * rect.height
+}
+
+fn describe(rect: Rect) -> Text {
+    return "{rect.width} by {rect.height} at ({rect.corner.x}, {rect.corner.y})"
+}

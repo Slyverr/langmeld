@@ -1,0 +1,98 @@
+=== a record and its use
+record Point { x: Int }
+let p = new Point(x: 1)
+print(p.x)
+---
+File
+  RecordDecl
+    "record"
+    Name "Point"
+    "{"
+    Field
+      FieldName "x"
+      ":"
+      NamedType
+        TypeName "Int"
+    "}"
+  "\n"
+  Let
+    "let"
+    Name "p"
+    "="
+    Make
+      "new"
+      TypeName "Point"
+      "("
+      FieldValue
+        FieldName "x"
+        ":"
+        Number "1"
+      ")"
+  "\n"
+  ExprStmt
+    Call
+      Variable
+        NameRef "print"
+      "("
+      Member
+        Variable
+          NameRef "p"
+        "."
+        FieldName "x"
+      ")"
+
+=== a block continues on the next line
+if true {
+    print("yes")
+} else {
+    print("no")
+}
+---
+File
+  If
+    "if"
+    True "true"
+    Block
+      "{"
+      "\n"
+      ExprStmt
+        Call
+          Variable
+            NameRef "print"
+          "("
+          Quoted
+            string
+              "\""
+              "yes"
+              "\""
+          ")"
+      "\n"
+      "}"
+    Else
+      "else"
+      Block
+        "{"
+        "\n"
+        ExprStmt
+          Call
+            Variable
+              NameRef "print"
+            "("
+            Quoted
+              string
+                "\""
+                "no"
+                "\""
+            ")"
+        "\n"
+        "}"
+
+=== a missing value is one problem
+let y =
+---
+File
+  Let
+    "let"
+    Name "y"
+    "="
+! LM-P001 7..7 expected an expression, found end of file
