@@ -171,11 +171,24 @@ pub fn check_files_with<'l>(
             output::report(&files, &found);
             let count =
                 |n: usize, what: &str| format!("{n} {what}{}", if n == 1 { "" } else { "s" });
-            output::line(&format!(
-                "checked {}, {}, {}",
-                count(checked.len(), "file"),
-                count(errors, "error"),
-                count(warnings, "warning")
+            let shown = |n, what, style| {
+                let text = count(n, what);
+                if n == 0 {
+                    text
+                } else {
+                    output::paint(style, &text)
+                }
+            };
+            let summary = format!("checked {}", count(checked.len(), "file"));
+            output::status(&format!(
+                "{}, {}, {}",
+                if errors + warnings == 0 {
+                    output::paint(output::GOOD, &summary)
+                } else {
+                    summary
+                },
+                shown(errors, "error", output::BAD),
+                shown(warnings, "warning", output::CARE)
             ));
         }
     }

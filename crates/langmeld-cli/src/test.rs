@@ -15,7 +15,7 @@ pub(crate) fn run(path: &Path, update: bool) -> ExitCode {
     let found = match project::find(path) {
         Ok(found) => found,
         Err(refused) => {
-            eprintln!("{}", refused.0.trim_end());
+            error_line(refused.0.trim_end());
             return ExitCode::from(2);
         }
     };
@@ -23,10 +23,10 @@ pub(crate) fn run(path: &Path, update: bool) -> ExitCode {
         Ok(loaded) => loaded,
         Err(error) => {
             anstream::eprint!("{}", render_styled(&error.files, &error.diagnostics));
-            eprintln!(
+            error_line(&format!(
                 "error: {} has problems, so its corpus cannot be run",
                 shown(&found.root)
-            );
+            ));
             return ExitCode::FAILURE;
         }
     };

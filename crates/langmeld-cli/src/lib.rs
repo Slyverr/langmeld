@@ -29,6 +29,8 @@ use std::fmt;
 pub use app::App;
 pub use clap;
 pub use files::{Format, check_files, check_files_with};
+#[doc(hidden)]
+pub use output::{BAD, CARE, GOOD, NAME, STYLES, paint, status};
 pub use output::{error_line, line, report};
 pub use source::{files_in, parse_file, read};
 pub use testing::run_corpus;

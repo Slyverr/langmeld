@@ -14,7 +14,7 @@ use langmeld_meta::Editor;
 use langmeld_syntax::{Diagnostic, Parse, SourceFile, explain};
 
 use crate::testing::run_stage;
-use crate::{Failure, Format, check_files_with, line, run_corpus};
+use crate::{Failure, Format, NAME, check_files_with, paint, run_corpus, status};
 
 type Run<'l> = Box<dyn Fn(&ArgMatches) -> Result<(), Failure> + 'l>;
 type Host<'l> = Box<dyn Fn(&SourceFile, &Parse) -> Vec<Diagnostic> + 'l>;
@@ -357,13 +357,15 @@ impl<'l> App<'l> {
                     "there is no diagnostic code `{asked}`; codes look like `LM-P001`"
                 ))
             })?;
-        line(&format!("{code}\n\n{text}"));
+        status(&format!("{}\n\n{text}", paint(NAME, code)));
         Ok(())
     }
 
     /// The program as `clap` describes it.
     fn describe(&self) -> Command {
-        let mut program = Command::new(self.name.clone()).subcommand_required(true);
+        let mut program = Command::new(self.name.clone())
+            .subcommand_required(true)
+            .styles(crate::output::STYLES);
         if let Some(version) = &self.version {
             program = program.version(version.clone());
         }
