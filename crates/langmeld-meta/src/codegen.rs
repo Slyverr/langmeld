@@ -281,9 +281,9 @@ impl {AST} for {view} {{
             .tokens
             .iter()
             .filter_map(|name| self.language.token_kind(name))
-            .map(|kind| format!("{}", kind.0))
+            .map(|kind| kind.0)
             .collect();
-        let token_test = format!("matches!(it.kind().0, {})", kinds.join(" | "));
+        let token_test = format!("matches!(it.kind().0, {})", alternatives(&kinds));
         let into_node = format!(".filter_map({ELEMENT}::into_node)");
         let into_token = format!(".filter_map({ELEMENT}::into_token)");
         if kinds.is_empty() {
@@ -626,4 +626,30 @@ pub fn generate(language: &Language) -> Result<Code, CodegenError> {
         source: writer.out,
         warnings: writer.warnings,
     })
+}
+
+/// The pattern that matches any of `kinds`, with runs of three or more written as ranges,
+/// as Clippy asks of the code that includes it.
+fn alternatives(kinds: &[u16]) -> String {
+    let written = |kinds: &[u16]| {
+        let kinds: Vec<_> = kinds.iter().map(ToString::to_string).collect();
+        kinds.join(" | ")
+    };
+    let mut sorted = kinds.to_vec();
+    sorted.sort_unstable();
+    sorted.dedup();
+    let runs: Vec<_> = sorted
+        .chunk_by(|a, b| a.checked_add(1) == Some(*b))
+        .collect();
+    // Without a run, the order the tokens were written in is kept.
+    if runs.iter().all(|run| run.len() < 3) {
+        return written(kinds);
+    }
+    runs.into_iter()
+        .map(|run| match run {
+            [first, _, .., last] => format!("{first}..={last}"),
+            short => written(short),
+        })
+        .collect::<Vec<_>>()
+        .join(" | ")
 }
