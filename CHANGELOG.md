@@ -22,6 +22,10 @@ releases is described in [docs/releasing.md](docs/releasing.md).
 - `Language::string_parts` and `StringPart`, the text and holes of a string with holes.
 - `App::command_with_args`, a command whose arguments are a type that derives
   `clap::Args`. New projects and Calc use it.
+- `App::check_project_with`, for checks that need other files, such as types. `check` and
+  the language server run it with the project and what its names mean.
+- `LanguageHooks::checks_across_files`, for a server of your own whose project checks read
+  other files.
 
 ### Changed
 

@@ -86,6 +86,13 @@ pub trait LanguageHooks {
         None
     }
 
+    /// Whether [`project_diagnostics`](Self::project_diagnostics) reads other files, so
+    /// that the server reads those of the workspace and checks open files again when
+    /// another changes. A language with names across files has both without this.
+    fn checks_across_files(&self) -> bool {
+        false
+    }
+
     /// Checks of one file that need the names of the whole project, such as warnings
     /// about names that nothing uses ([`Bindings::unused`]).
     fn project_diagnostics(
@@ -474,6 +481,11 @@ impl<'l, H: LanguageHooks> Server<'l, H> {
         !self.project.rules().rules.is_empty() || self.hooks.resolver().is_some()
     }
 
+    /// Whether what one file says can change the problems of another.
+    fn reaches_other_files(&self) -> bool {
+        self.binds() || self.hooks.checks_across_files()
+    }
+
     fn initialize(&mut self, params: &lsp::InitializeParams) -> lsp::InitializeResult {
         let offered = params
             .capabilities
@@ -507,7 +519,7 @@ impl<'l, H: LanguageHooks> Server<'l, H> {
             .into_iter()
             .map(|root| paths::path_of(root).trim_end_matches('/').to_owned())
             .collect();
-        if self.binds() {
+        if self.reaches_other_files() {
             self.read_workspace(&mut Vec::new());
         }
         let legend = lsp::SemanticTokensLegend {
@@ -673,7 +685,7 @@ impl<'l, H: LanguageHooks> Server<'l, H> {
 
     /// Asks the client to report changes to files of the language.
     fn watch(&self) -> Vec<Message> {
-        if !self.watches || !self.binds() {
+        if !self.watches || !self.reaches_other_files() {
             return Vec::new();
         }
         let watchers = self
@@ -812,7 +824,7 @@ impl<'l, H: LanguageHooks> Server<'l, H> {
         let still_open = self.open.values().any(|other| other.path == closed.path);
         if closed.manifest.is_none() && !still_open {
             // The file goes back to what the disk holds, if it matters to others.
-            let kept = (self.binds() && self.in_workspace(&closed.path))
+            let kept = (self.reaches_other_files() && self.in_workspace(&closed.path))
                 .then(|| self.files.read(&closed.path))
                 .flatten();
             match kept {
@@ -822,14 +834,14 @@ impl<'l, H: LanguageHooks> Server<'l, H> {
                 None => self.project.remove(&closed.path),
             }
         }
-        if self.binds() {
+        if self.reaches_other_files() {
             messages.extend(self.publish_changes(None));
         }
         messages
     }
 
     fn changed_on_disk(&mut self, params: &lsp::DidChangeWatchedFilesParams) -> Vec<Message> {
-        if !self.binds() {
+        if !self.reaches_other_files() {
             return Vec::new();
         }
         for change in &params.changes {
@@ -1016,8 +1028,8 @@ impl<'l, H: LanguageHooks> Server<'l, H> {
     fn publish_changes(&mut self, changed: Option<&str>) -> Vec<Message> {
         let mut messages = Vec::new();
         self.rebind(&mut messages);
-        // Without names, no file says anything about another.
-        let others = self.binds().then(|| {
+        // Without names or checks across files, no file says anything about another.
+        let others = self.reaches_other_files().then(|| {
             self.open
                 .keys()
                 .map(String::as_str)

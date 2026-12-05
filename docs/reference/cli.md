@@ -46,7 +46,7 @@ program these commands, and room for its own:
 | `check [PATH]... [--format text\|json]` | Parses the files named, or the files with the language's extensions in the folders named, and runs the language's own checks on files that parse without problems |
 | `test [--stage NAME] [--corpus DIR] [--update]` | Runs the corpus files under `DIR`, `corpus` by default. With `--stage`, checks what the stage added with `App::stage` gives, with the files under `stages/NAME` |
 | `explain CODE` | Explains a code of Langmeld or of the language |
-| `lsp` | With the `lsp` feature of `langmeld`: serves the language to editors on standard input and output, with the checks of `check_with` and the rules of `editor` (see [Editor support](../guides/editor-support.md)) |
+| `lsp` | With the `lsp` feature of `langmeld`: serves the language to editors on standard input and output, with the checks of `check_with` and `check_project_with` and the rules of `editor` (see [Editor support](../guides/editor-support.md)) |
 
 ### JSON
 
