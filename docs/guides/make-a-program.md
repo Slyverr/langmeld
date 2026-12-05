@@ -89,7 +89,8 @@ it, and test the full message.
 ## The command line
 
 With the `cli` feature, `langmeld::cli::App` gives the program `check`, `test` and
-`explain`, and your own commands described with `clap`:
+`explain`, and your own commands described with `clap`.
+`Render` here is a struct that derives `clap::Args` (with `use langmeld::cli::clap;`):
 
 ```rust,ignore
 fn main() -> std::process::ExitCode {
@@ -98,7 +99,7 @@ fn main() -> std::process::ExitCode {
         .standard()
         .check_with(|file, parsed| vec![/* your own checks */])
         .explanation("SHAPES001", "A name is used that nothing defines.")
-        .command(Command::new("render"), |matches| render(matches))
+        .command_with_args(Command::new("render"), |arguments: Render| render(&arguments))
         .run()
 }
 ```
