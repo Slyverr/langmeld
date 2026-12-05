@@ -90,7 +90,8 @@ yourself. Langmeld calls your code only where its own commands and editor server
 | `check_with` | A function from a parsed file to diagnostics | `check` and `lsp`, for files without syntax problems |
 | `resolver` | A [`Resolver`](names-and-projects.md): names the language predefines, and names built in code | `check` and `lsp` |
 | `stage` | A name, and a function from a parsed file to text | `test --stage NAME` |
-| `command` | A `clap` command and its function | The user |
+| `command` | A `clap` command and a function of its matches | The user |
+| `command_with_args` | A `clap` command and a function of a type that derives `clap::Args` | The user |
 | `explanation` | A code and what it means | `explain CODE` |
 | `project_file` | The name of the file in which your language's users configure a project | `lsp` |
 

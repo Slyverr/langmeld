@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 
 use langmeld::ast::AstNode;
-use langmeld::cli::clap::{Arg, ArgMatches, Command, value_parser};
+use langmeld::cli::clap::{self, Command};
 use langmeld::cli::{App, Failure, line, parse_file, report};
 use langmeld::{FileId, Language};
 
@@ -11,11 +11,15 @@ use crate::checks;
 use crate::interp;
 use crate::syntax::{self, File};
 
-fn run_command(language: &Language, matches: &ArgMatches) -> Result<(), Failure> {
-    let path = matches
-        .get_one::<PathBuf>("file")
-        .ok_or_else(|| Failure::Unable("name a file to run".to_owned()))?;
-    let (source, parsed) = parse_file(language, path, FileId::new(0))?;
+/// What `run` takes. Add fields here for more arguments and options.
+#[derive(clap::Args)]
+struct Run {
+    /// The program to run
+    file: PathBuf,
+}
+
+fn run_command(language: &Language, arguments: &Run) -> Result<(), Failure> {
+    let (source, parsed) = parse_file(language, &arguments.file, FileId::new(0))?;
     let files = std::slice::from_ref(&source);
     if !parsed.diagnostics.is_empty() {
         report(files, &parsed.diagnostics);
@@ -44,12 +48,9 @@ fn program(name: &str) -> App<'static> {
 
 /// Adds `run`.
 fn running(app: App<'static>) -> App<'static> {
-    let file = Arg::new("file")
-        .required(true)
-        .value_parser(value_parser!(PathBuf));
-    app.command(
-        Command::new("run").about("Run a program").arg(file),
-        |matches| run_command(syntax::language(), matches),
+    app.command_with_args(
+        Command::new("run").about("Run a program"),
+        |arguments: Run| run_command(syntax::language(), &arguments),
     )
 }
 

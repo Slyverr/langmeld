@@ -5,7 +5,7 @@ use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use clap::{Arg, ArgAction, ArgMatches, Command, value_parser};
+use clap::{Arg, ArgAction, ArgMatches, Args, Command, value_parser};
 use langmeld_ide::Served;
 use langmeld_ide::bind::Resolver;
 #[cfg(feature = "lsp")]
@@ -139,6 +139,53 @@ impl<'l> App<'l> {
     ) -> Self {
         self.commands.push((command, Box::new(run)));
         self
+    }
+
+    /// A command whose arguments are a type, as `clap` derives them. The description of
+    /// `command`, if it has one, is kept over the comment on the type.
+    ///
+    /// ```no_run
+    /// # fn language() -> langmeld_syntax::Language { unimplemented!() }
+    /// # let language = language();
+    /// use langmeld_cli::clap;
+    ///
+    /// #[derive(clap::Args)]
+    /// struct Run {
+    ///     file: std::path::PathBuf,
+    /// }
+    ///
+    /// langmeld_cli::App::new(&language)
+    ///     .command_with_args(clap::Command::new("run"), |run: Run| {
+    ///         println!("{}", run.file.display());
+    ///         Ok(())
+    ///     })
+    ///     .run();
+    /// ```
+    #[must_use]
+    pub fn command_with_args<A: Args>(
+        self,
+        command: Command,
+        run: impl Fn(A) -> Result<(), Failure> + 'l,
+    ) -> Self {
+        // `clap` would describe the command by the comment on the type.
+        let about = command.get_about().cloned();
+        let long = command.get_long_about().cloned();
+        let mut command = A::augment_args(command);
+        if let Some(about) = about {
+            command = command.about(about).long_about(None::<&str>);
+        }
+        if let Some(long) = long {
+            command = command.long_about(long);
+        }
+        self.command(command, move |matches| {
+            let arguments = A::from_arg_matches(matches).map_err(|problem| {
+                // The caller writes its own `error:`.
+                let text = problem.to_string();
+                let text = text.trim_end();
+                Failure::Unable(text.strip_prefix("error: ").unwrap_or(text).to_owned())
+            })?;
+            run(arguments)
+        })
     }
 
     /// The language's own checks, which `check` runs on files that parse without
