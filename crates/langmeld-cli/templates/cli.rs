@@ -7,7 +7,8 @@ use langmeld::cli::clap::{Arg, ArgMatches, Command, value_parser};
 use langmeld::cli::{App, Failure, line, parse_file, report};
 use langmeld::{FileId, Language};
 
-use crate::interp::{self, EXPLANATIONS};
+use crate::checks;
+use crate::interp;
 use crate::syntax::{self, File};
 
 fn run_command(language: &Language, matches: &ArgMatches) -> Result<(), Failure> {
@@ -33,9 +34,11 @@ fn program(name: &str) -> App<'static> {
     let app = App::new(syntax::loaded())
         .name(name)
         .version(env!("CARGO_PKG_VERSION"))
-        .about("{{Name}}, a language built with Langmeld");
-    EXPLANATIONS
+        .about("{{Name}}, a language built with Langmeld")
+        .check_with(checks::divisions_by_zero);
+    interp::EXPLANATIONS
         .into_iter()
+        .chain(checks::EXPLANATIONS)
         .fold(app, |app, (code, text)| app.explanation(code, text))
 }
 

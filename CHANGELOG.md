@@ -15,6 +15,16 @@ releases is described in [docs/releasing.md](docs/releasing.md).
 - Help, problems, test results and other messages are shown in colour on a terminal, by
   `langmeld` and by the programs of languages. `NO_COLOR` turns it off.
   `langmeld_meta::render_styled` gives the coloured text.
+- A guide to the Rust side of a language: what Rust sees of a grammar, where the code
+  goes, and every place Langmeld calls it.
+- A new project has `src/checks.rs`, with a first check of its own that `check` and the
+  language server show.
+
+### Changed
+
+- A new project's interpreter is a folder, `src/interp/`, with statements and expressions
+  in files of their own. Calc is laid out the same way. Projects made earlier need no change.
+- `generate handler` declares the `handlers` module in `src/lib.rs`.
 
 ## [0.8.2] - 2026-12-26
 

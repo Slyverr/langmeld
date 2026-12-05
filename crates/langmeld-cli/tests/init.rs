@@ -33,8 +33,11 @@ fn a_new_language_is_a_project_of_its_own_that_the_command_can_check_and_test() 
             "examples/hello.tiny",
             "langmeld.toml",
             "language/main.langmeld",
+            "src/checks.rs",
             "src/cli.rs",
-            "src/interp.rs",
+            "src/interp/expressions.rs",
+            "src/interp/mod.rs",
+            "src/interp/statements.rs",
             "src/lib.rs",
             "src/main.rs"
         ]
@@ -388,6 +391,8 @@ fn rules_and_handlers_are_added_to_a_project() {
     );
     let handlers = fs::read_to_string(project.join("src/handlers.rs")).expect("written");
     assert_eq!(handlers.matches("use crate::syntax;").count(), 1);
+    let library = fs::read_to_string(project.join("src/lib.rs")).expect("there");
+    assert_eq!(library.matches("pub mod handlers;").count(), 1, "{library}");
     assert!(
         handlers.contains("pub fn print(node: &syntax::Print)"),
         "{handlers}"
@@ -441,7 +446,7 @@ fn a_library_joins_a_workspace_whose_default_members_come_first() {
 }
 
 #[test]
-fn a_handler_is_asked_of_a_node_in_the_project_above_the_root_file() {
+fn a_handler_is_asked_of_a_node_and_the_module_is_declared_once() {
     let root = folder("generate-choice");
     assert_eq!(langmeld(&root, &["init", "choice-lang"]).code, 0);
     let project = root.join("choice-lang");
@@ -451,6 +456,10 @@ fn a_handler_is_asked_of_a_node_in_the_project_above_the_root_file() {
     let ran = langmeld(&project, &["generate", "rule", "Self"]);
     assert_eq!(ran.code, 2, "{}", ran.out);
 
+    let library = project.join("src/lib.rs");
+    let mut text = fs::read_to_string(&library).expect("there");
+    text.push_str("\npub(crate) mod handlers; // kept\n");
+    fs::write(&library, &text).expect("written");
     // By the path of the root file, the project is still the one above it.
     let ran = langmeld(
         &project,
@@ -464,13 +473,14 @@ fn a_handler_is_asked_of_a_node_in_the_project_above_the_root_file() {
     );
     assert_eq!(ran.code, 0, "{}", ran.err);
     assert!(project.join("src/handlers.rs").is_file());
+    assert_eq!(fs::read_to_string(&library).expect("there"), text);
 }
 
 #[test]
 fn a_project_is_found_from_a_folder_inside_it() {
     let root = folder("found-above");
     assert_eq!(langmeld(&root, &["init", "deep-lang"]).code, 0);
-    let inside = root.join("deep-lang/src");
+    let inside = root.join("deep-lang/src/interp");
     for command in [&["check"][..], &["test"], &["generate", "handler", "Let"]] {
         let ran = langmeld(&inside, command);
         assert_eq!(ran.code, 0, "{command:?}: {}", ran.err);
