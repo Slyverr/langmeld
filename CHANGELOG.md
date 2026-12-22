@@ -18,6 +18,8 @@ releases is described in [docs/releasing.md](docs/releasing.md).
 - A misspelt word that ends a list, such as `form` for `from`, is reported once instead of
   being read as another item, with further problems after it.
 - An error no longer asks for `a params` or `an operators` when a rule's name is plural.
+- A `.langmeld` file with `prec` left out of an operator is asked for it, not for the
+  operators that are already there.
 
 ## [0.8.1] - 2026-12-05
 
