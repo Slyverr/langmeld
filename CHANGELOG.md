@@ -43,6 +43,9 @@ releases is described in [docs/releasing.md](docs/releasing.md).
   made with the file ids of another project.
 - `package web` takes Langmeld from where the language does, so that the web package of a
   language in a workspace, or with a path or git dependency, builds.
+- `check`, `test`, `generate` and `package` find the project from a folder inside it.
+- `init --lib .` makes the library in the current folder, and `init` refuses names that
+  would build with warnings.
 
 ## [0.8.1] - 2026-12-05
 

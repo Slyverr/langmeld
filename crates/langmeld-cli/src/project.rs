@@ -49,6 +49,14 @@ pub(crate) fn find(path: &Path) -> Result<Project, Refused> {
             path.display()
         )));
     }
+    // `.`, which is what no path means, is also anywhere inside a project.
+    if path == Path::new(".")
+        && !path.join(MANIFEST_NAME).is_file()
+        && !path.join(Manifest::default().root).is_file()
+        && let Some(above) = folder_above()
+    {
+        return find(&above);
+    }
     let manifest_path = path.join(MANIFEST_NAME);
     let manifest = if manifest_path.is_file() {
         let text = std::fs::read_to_string(&manifest_path).map_err(|error| {
@@ -73,6 +81,16 @@ pub(crate) fn find(path: &Path) -> Result<Project, Refused> {
         dir: path.to_path_buf(),
         root: path.join(manifest.root),
     })
+}
+
+/// The nearest folder above the current one with a manifest, written as `..` and so on.
+fn folder_above() -> Option<PathBuf> {
+    let here = std::env::current_dir().ok()?;
+    let up = here
+        .ancestors()
+        .skip(1)
+        .position(|folder| folder.join(MANIFEST_NAME).is_file())?;
+    Some(std::iter::repeat_n("..", up + 1).collect())
 }
 
 /// The folder of the project whose root file is `file`: the nearest one above it with a
