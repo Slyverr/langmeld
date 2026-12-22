@@ -108,7 +108,6 @@ mod native {
     }
 
     /// Why a grammar could not be compiled.
-    #[derive(Debug)]
     #[non_exhaustive]
     pub enum BuildError {
         /// A variable that Cargo gives to build scripts is not set.
@@ -128,6 +127,14 @@ mod native {
                 Self::Problems(text) => write!(f, "the grammar cannot be compiled\n\n{text}"),
                 Self::Io(reason) => f.write_str(reason),
             }
+        }
+    }
+
+    // A build script that returns the error from `main` has it written with `Debug`, which
+    // would put the problems of a grammar on one line.
+    impl fmt::Debug for BuildError {
+        fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+            fmt::Display::fmt(self, f)
         }
     }
 

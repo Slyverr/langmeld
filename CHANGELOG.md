@@ -28,6 +28,8 @@ releases is described in [docs/releasing.md](docs/releasing.md).
 - An `extern rule` can make a node of its own name, as in `extern rule Block -> Block`. The
   node had no kind, so it was an error node in the tree, with nothing said about it.
 - Generated code no longer makes Clippy warn about token kinds written one by one.
+- A grammar with problems is shown on several lines when a build script returns the error,
+  not as one line of escapes.
 
 ## [0.8.1] - 2026-12-05
 
