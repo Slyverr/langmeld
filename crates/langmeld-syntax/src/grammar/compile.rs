@@ -1275,7 +1275,8 @@ fn is_transparent(body: &Pattern, callees: &HashMap<&str, Callee>) -> bool {
     }
 }
 
-/// `ExprStmt` as `an expr stmt`.
+/// `ExprStmt` as `an expr stmt`, and a name in the plural, such as `Params`, as
+/// `params`.
 fn describe(name: &str) -> String {
     let mut words = String::new();
     for (index, c) in name.chars().enumerate() {
@@ -1283,6 +1284,10 @@ fn describe(name: &str) -> String {
             words.push(' ');
         }
         words.extend(c.to_lowercase());
+    }
+    // Most names that end in one `s` are plurals, and the rest read well bare.
+    if words.ends_with('s') && !["ss", "us", "is"].iter().any(|end| words.ends_with(end)) {
+        return words;
     }
     let article = if words.starts_with(['a', 'e', 'i', 'o', 'u']) {
         "an"

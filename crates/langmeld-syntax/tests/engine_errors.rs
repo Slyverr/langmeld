@@ -6,7 +6,7 @@ use std::fmt::Write as _;
 use langmeld_syntax::pattern::*;
 use langmeld_syntax::{
     Assoc, ExprSpec, FileId, IdentStyle, IntPreset, Language, LanguageBuilder, Preset, SourceFile,
-    Token, choice, seq,
+    Token, choice, parse, seq,
 };
 
 fn base() -> LanguageBuilder {
@@ -127,4 +127,16 @@ fn a_misspelt_word_that_ends_a_list_is_one_problem() {
             "use a form from c done",
         ]
     ));
+}
+
+#[test]
+fn a_rule_named_in_the_plural_is_asked_for_without_an_article() {
+    let grammar = base()
+        .rule("File", many(r("Call")))
+        .rule("Call", seq![lit("call"), r("Params"), lit("done")])
+        .rule("Params", seq![r("ident"), many(seq![lit(","), r("ident")])]);
+    let language = grammar.build().expect("the grammar is valid");
+    let source = SourceFile::new(FileId::new(0), "x", "call a b done").expect("small");
+    let found = parse(&language, &source).diagnostics;
+    assert_eq!(found[0].message, "expected params, found `b`");
 }
