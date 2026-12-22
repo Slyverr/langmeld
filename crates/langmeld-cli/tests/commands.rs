@@ -91,3 +91,11 @@ fn a_grammar_with_problems_is_not_read_for_what_the_code_handles() {
     assert_eq!(ran.code, 1, "{}", ran.err);
     assert!(!ran.out.contains("handles"), "{}", ran.out);
 }
+
+#[test]
+fn explain_takes_a_code_in_any_case() {
+    let root = support::folder("explain-case");
+    let ran = support::langmeld(&root, &["explain", "lm-p001"]);
+    assert_eq!(ran.code, 0, "{}", ran.err);
+    assert!(ran.out.starts_with("LM-P001\n"), "{}", ran.out);
+}

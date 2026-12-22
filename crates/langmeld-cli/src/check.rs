@@ -45,8 +45,9 @@ pub(crate) fn run(path: &Path, explain: bool, exhaustive: bool) -> ExitCode {
             let warnings = render_warnings(&loaded);
             eprint!("{warnings}");
             let count = loaded.language.warnings().len();
+            let warned = format!("{count} warning{}", if count == 1 { "" } else { "s" });
             println!(
-                "{root}: language {} is valid ({} nodes, {count} warnings)",
+                "{root}: language {} is valid ({} nodes, {warned})",
                 loaded.language.name(),
                 loaded.language.schema().nodes().count()
             );

@@ -56,10 +56,16 @@ pub(crate) fn rule(name: &str, path: Option<&Path>) -> Result<(), Failure> {
             "write the rule's name in PascalCase, not `{name}`"
         )));
     }
+    // The one word of Rust that is written like a type.
+    if name == "Self" {
+        return Err(Failure::Unable(
+            "`Self` cannot be written as a Rust name; choose another".to_owned(),
+        ));
+    }
     let (project, loaded) = open(path)?;
     let schema = loaded.language.schema();
     if schema.node(name).is_some() || schema.union(name).is_some() {
-        return Err(Failure::Unable(format!("there is already a `{name}`")));
+        return Err(Failure::Unable(format!("`{name}` already exists")));
     }
     let word = snake_case(name);
     let grammar = read(&project.root)?;
@@ -78,7 +84,13 @@ pub(crate) fn rule(name: &str, path: Option<&Path>) -> Result<(), Failure> {
 /// Adds a function that handles a node to `src/handlers.rs`.
 pub(crate) fn handler(node: &str, path: Option<&Path>) -> Result<(), Failure> {
     let (project, loaded) = open(path)?;
-    if loaded.language.schema().node(node).is_none() || !is_type_name(node) {
+    if let Some(members) = loaded.language.schema().union(node) {
+        return Err(Failure::Unable(format!(
+            "`{node}` is a choice, not a node; handle one of: {}",
+            members.join(", ")
+        )));
+    }
+    if loaded.language.schema().node(node).is_none() || !is_type_name(node) || node == "Self" {
         return Err(Failure::Unable(format!(
             "there is no node `{node}` in the grammar"
         )));
@@ -115,7 +127,7 @@ pub(crate) fn handler(node: &str, path: Option<&Path>) -> Result<(), Failure> {
     append(
         &handlers,
         &format!(
-            "{header}\n/// Handles a `{node}`.\npub fn {function}(node: &syntax::{node}) {{\n    \
+            "{header}\n/// Handles `{node}`.\npub fn {function}(node: &syntax::{node}) {{\n    \
              let _ = node;\n}}\n"
         ),
     )?;
