@@ -70,13 +70,12 @@ In-depth docs (guides and reference) are in [docs/](docs/README.md).
 
 ## Project status
 
-Experimental: the API may change in any minor release. See [CHANGELOG.md](CHANGELOG.md)
-for what changed in each version.
+Experimental: the API may change in any minor release.
 
 ## Contributing
 
-Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, workflow and
-conventions.
+Contributions of all sizes are welcome, from a bug report or an idea to a pull request. Start
+with [CONTRIBUTING.md](CONTRIBUTING.md). Changes per version are in [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 

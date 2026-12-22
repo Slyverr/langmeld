@@ -1,0 +1,26 @@
+# Keep in step with the project's formatter.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 2
+
+[*.{rs,py,toml,langmeld,mill}]
+indent_size = 4
+
+[{Makefile,*.go}]
+indent_style = tab
+
+[*.md]
+trim_trailing_whitespace = false
+
+# Test inputs and expected output stay byte for byte.
+[{fuzz/seeds/**,**/corpus/**,tests/real-code/**,*.snap,*.stderr}]
+charset = unset
+end_of_line = unset
+insert_final_newline = unset
+trim_trailing_whitespace = unset
