@@ -68,6 +68,15 @@ struct Names {
     codes: String,
 }
 
+/// A name in small letters with single separators, which Rust takes without warnings.
+fn plain(name: &str) -> String {
+    name.to_ascii_lowercase()
+        .split(['-', '_'])
+        .filter(|word| !word.is_empty())
+        .collect::<Vec<_>>()
+        .join("-")
+}
+
 fn names(package: &str) -> Result<Names, Failure> {
     let mut chars = package.chars();
     let valid = chars.next().is_some_and(|c| c.is_ascii_alphabetic())
@@ -76,6 +85,17 @@ fn names(package: &str) -> Result<Names, Failure> {
         return Err(Failure::Unable(format!(
             "`{package}` cannot name a package: use letters, digits, `-` and `_`, starting \
              with a letter"
+        )));
+    }
+    let warns = package.chars().any(|c| c.is_ascii_uppercase())
+        || ["--", "__", "-_", "_-"]
+            .iter()
+            .any(|two| package.contains(two))
+        || package.ends_with(['-', '_']);
+    if warns {
+        return Err(Failure::Unable(format!(
+            "`{package}` would name a crate that builds with warnings: write it as `{}`",
+            plain(package)
         )));
     }
     let stem = package
@@ -386,10 +406,19 @@ pub(crate) fn run(
         None => format!("version = \"{}\"", env!("CARGO_PKG_VERSION")),
     };
     if let Some(project) = library {
+        let current = (project == Path::new("."))
+            .then(std::env::current_dir)
+            .and_then(Result::ok);
+        let project = current.as_deref().unwrap_or(project);
         let package = project
             .file_name()
             .map(|name| name.to_string_lossy().into_owned())
             .unwrap_or_default();
+        // A folder that is there keeps its name; the package is written as Cargo likes.
+        let package = match current {
+            Some(_) => plain(&package),
+            None => package,
+        };
         let names = names(&package)?;
         let (root, relative) = workspace_of(project)?;
         let path = root.join("Cargo.toml");
@@ -432,7 +461,8 @@ pub(crate) fn run(
                 .map(|name| name.to_string_lossy().into_owned())
         });
     let folder = Path::new(name);
-    let names = names(here.as_deref().unwrap_or(name))?;
+    let package = here.as_deref().map(plain);
+    let names = names(package.as_deref().unwrap_or(name))?;
     write(folder, &files(&names, &source, layout, false))?;
     let run = match layout {
         Layout::Split => format!("cargo run --bin {} -- run", names.short),

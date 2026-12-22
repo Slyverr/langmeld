@@ -443,3 +443,30 @@ fn a_handler_is_asked_of_a_node_in_the_project_above_the_root_file() {
     assert_eq!(ran.code, 0, "{}", ran.err);
     assert!(project.join("src/handlers.rs").is_file());
 }
+
+#[test]
+fn a_project_is_found_from_a_folder_inside_it() {
+    let root = folder("found-above");
+    assert_eq!(langmeld(&root, &["init", "deep-lang"]).code, 0);
+    let inside = root.join("deep-lang/src");
+    for command in [&["check"][..], &["test"], &["generate", "handler", "Let"]] {
+        let ran = langmeld(&inside, command);
+        assert_eq!(ran.code, 0, "{command:?}: {}", ran.err);
+    }
+    assert!(root.join("deep-lang/src/handlers.rs").is_file());
+}
+
+#[test]
+fn a_library_can_be_made_in_the_current_folder() {
+    let root = folder("lib-here");
+    fs::write(root.join("Cargo.toml"), "[workspace]\nmembers = []\n").expect("written");
+    let inside = root.join("crates/Here_Lang");
+    fs::create_dir_all(&inside).expect("created");
+    let ran = langmeld(&inside, &["init", "--lib", "."]);
+    assert_eq!(ran.code, 0, "{}", ran.err);
+    let manifest = fs::read_to_string(inside.join("Cargo.toml")).expect("written");
+    assert!(manifest.contains("name = \"here-lang\""), "{manifest}");
+    let ran = langmeld(&root, &["init", "My-Lang"]);
+    assert_eq!(ran.code, 2, "{}", ran.out);
+    assert!(ran.err.contains("`my-lang`"), "{}", ran.err);
+}
