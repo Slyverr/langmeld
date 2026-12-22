@@ -24,6 +24,47 @@ fn package_name(manifest: &str) -> Option<&str> {
     None
 }
 
+/// Where the web package takes Langmeld from: where the library of the language does, so
+/// that both are built with one copy. `None` if the library does not say.
+fn source_of(library: &Path, manifest: &str) -> Option<String> {
+    let table: toml::Table = toml::from_str(manifest).ok()?;
+    let mut dependency = table.get("dependencies")?.get("langmeld")?.clone();
+    // From the web package to the folder that paths are written from.
+    let mut up = "../".to_owned();
+    if dependency.get("workspace").is_some() {
+        // Without `..`, so that each ancestor is one folder higher.
+        let full = library.canonicalize().ok()?;
+        let (depth, shared) = full.ancestors().enumerate().find_map(|(depth, folder)| {
+            let text = std::fs::read_to_string(folder.join("Cargo.toml")).ok()?;
+            let table: toml::Table = toml::from_str(&text).ok()?;
+            let dependencies = table.get("workspace")?.get("dependencies")?;
+            Some((depth, dependencies.get("langmeld")?.clone()))
+        })?;
+        up = "../".repeat(depth + 1);
+        dependency = shared;
+    }
+    let text = |key: &str| dependency.get(key).and_then(toml::Value::as_str);
+    if let Some(path) = text("path") {
+        let from = if Path::new(path).is_absolute() {
+            ""
+        } else {
+            &up
+        };
+        return Some(format!("path = {}", json!(format!("{from}{path}"))));
+    }
+    if let Some(repository) = text("git") {
+        let mut source = format!("git = {}", json!(repository));
+        for key in ["branch", "tag", "rev"] {
+            if let Some(value) = text(key) {
+                source = format!("{source}, {key} = {}", json!(value));
+            }
+        }
+        return Some(source);
+    }
+    let version = dependency.as_str().or_else(|| text("version"))?;
+    Some(format!("version = {}", json!(version)))
+}
+
 /// Writes the web package of the language library at `path` into its `web` folder.
 /// Files that are there already are kept, since they are meant to be changed.
 pub(crate) fn run(path: &Path, local: Option<&str>) -> Result<(), Failure> {
@@ -53,7 +94,8 @@ pub(crate) fn run(path: &Path, local: Option<&str>) -> Result<(), Failure> {
     };
     let source = match local {
         Some(path) => format!("path = {}", json!(path.replace('\\', "/"))),
-        None => format!("version = \"{}\"", env!("CARGO_PKG_VERSION")),
+        None => source_of(&found.dir, &manifest)
+            .unwrap_or_else(|| format!("version = \"{}\"", env!("CARGO_PKG_VERSION"))),
     };
     let fill = |template: &str| {
         template
