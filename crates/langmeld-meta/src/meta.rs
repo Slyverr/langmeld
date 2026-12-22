@@ -462,6 +462,8 @@ fn build() -> Result<Language, Vec<Diagnostic>> {
         .describe("ident", "a name")
         .describe("string", "quoted text")
         .describe("number", "a number")
+        // Said when something else follows the operators, which only `prec` may.
+        .describe("Operators", "`|` or `prec`")
         .describe("regex", "a `/pattern/`")
         .build()
 }
