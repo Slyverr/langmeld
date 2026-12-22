@@ -56,3 +56,23 @@ fn the_calc_playground_is_the_template() {
         );
     }
 }
+
+#[test]
+fn the_web_package_takes_langmeld_from_where_its_library_does() {
+    let root = folder("package-web-source");
+    fs::write(
+        root.join("Cargo.toml"),
+        "[workspace]\nmembers = []\n\n[workspace.dependencies]\n\
+         langmeld = { path = \"vendor/langmeld\" }\n",
+    )
+    .expect("written");
+    let ran = langmeld(&root, &["init", "--lib", "crates/tiny-lang"]);
+    assert_eq!(ran.code, 0, "{}", ran.err);
+    let ran = langmeld(&root, &["package", "web", "crates/tiny-lang"]);
+    assert_eq!(ran.code, 0, "{}", ran.err);
+    let manifest = read(&root.join("crates/tiny-lang/web/Cargo.toml"));
+    assert!(
+        manifest.contains("langmeld = { path = \"../../../vendor/langmeld\","),
+        "{manifest}"
+    );
+}
