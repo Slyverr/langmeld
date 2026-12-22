@@ -30,6 +30,11 @@ jobs:
           fi
           echo "version=${version}" >> "$GITHUB_OUTPUT"
 
+  checks:
+    name: Checks
+    needs: verify
+    uses: ./.github/workflows/ci.yml
+
   build:
     name: Build (${{ matrix.target }})
     needs: verify
@@ -87,7 +92,7 @@ jobs:
 
   release:
     name: GitHub Release
-    needs: [verify, build]
+    needs: [verify, checks, build]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -121,7 +126,7 @@ jobs:
 
   publish:
     name: Publish to crates.io
-    needs: [verify, build]
+    needs: [verify, checks, build]
     if: ${{ vars.PUBLISH_CRATES == 'true' }}
     runs-on: ubuntu-latest
     steps:
