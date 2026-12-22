@@ -93,9 +93,9 @@ Verify it works by running the tests (see Commands).
 - **Never:** commit secrets or credentials; edit generated files by hand; rewrite `main`
   or a published tag.
 - **Done:** a change is done when it has been shown working, not only when its tests pass.
-- **Maintainer-owned:** the grammar that describes `.langmeld` files, the public API of the
-  `langmeld` crate, and the learning exercise in `spike/`. Others propose changes to them;
-  the maintainer writes or approves them.
+- **Maintainer-owned:** the grammar that describes `.langmeld` files and the public API of
+  the `langmeld` crate. Others propose changes to them; the maintainer writes or approves
+  them.
 
 ## Code conventions
 
@@ -207,8 +207,8 @@ pending, open a pull request with only this commit.
    ```
 
 Pushing the tag runs the release workflow. It checks that the tag matches the workspace
-version, builds the `langmeld` binaries for Linux, macOS and Windows, and creates the GitHub
-Release with the changelog section as its notes. When the repository variable
+version, runs every CI check, builds the `langmeld` binaries for Linux, macOS and Windows,
+and creates the GitHub Release with the changelog section as its notes. When the repository variable
 `PUBLISH_CRATES` is `true`, it also publishes the five crates to crates.io in dependency
 order, which cannot be undone. A crate whose version is already there is skipped, so a
 failed run can be repeated.

@@ -15,8 +15,14 @@ go to definition, references, rename and completion, from a `bind` block) exist.
 
 ## Installation
 
-The crates are on crates.io (`langmeld` is the one to depend on). The `langmeld` command can
-also be run with [Nix](https://nixos.org/) flakes enabled:
+The crates are on crates.io (`langmeld` is the one to depend on). Install the `langmeld`
+command with Cargo:
+
+```sh
+cargo install langmeld-cli --locked
+```
+
+It can also be run with [Nix](https://nixos.org/) flakes enabled:
 
 ```sh
 nix run github:Slyverr/langmeld
@@ -60,7 +66,7 @@ See [Write a `.langmeld` file](docs/guides/write-a-langmeld-file.md) for a first
 
 ## Documentation
 
-In-depth docs (architecture, guides, reference) are in [docs/](docs/README.md).
+In-depth docs (guides and reference) are in [docs/](docs/README.md).
 
 ## Project status
 
