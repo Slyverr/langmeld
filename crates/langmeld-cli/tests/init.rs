@@ -321,7 +321,7 @@ fn rules_and_handlers_are_added_to_a_project() {
     let ran = langmeld(&project, &["generate", "rule", "Repeat"]);
     assert_eq!(
         (ran.code, ran.err.as_str()),
-        (2, "error: there is already a `Repeat`\n")
+        (2, "error: `Repeat` already exists\n")
     );
     let ran = langmeld(&project, &["generate", "rule", "lower"]);
     assert_eq!(
@@ -357,4 +357,68 @@ fn rules_and_handlers_are_added_to_a_project() {
         (ran.code, ran.err.as_str()),
         (2, "error: there is no node `Nope` in the grammar\n")
     );
+}
+
+#[test]
+fn names_that_would_not_build_are_refused() {
+    let root = folder("init-names");
+    for name in ["fn", "match", "rs-lang", "build-lang", "deps", "examples"] {
+        let ran = langmeld(&root, &["init", name]);
+        assert_eq!(ran.code, 2, "{name}: {}", ran.out);
+        assert!(!root.join(name).exists(), "{name}");
+    }
+}
+
+#[test]
+fn init_fills_the_current_folder_also_a_new_repository() {
+    let root = folder("init-here").join("here-lang");
+    fs::create_dir_all(root.join(".git")).expect("created");
+    let ran = langmeld(&root, &["init", "."]);
+    assert_eq!(ran.code, 0, "{}", ran.err);
+    assert!(!ran.out.contains("cd "), "{}", ran.out);
+    let manifest = fs::read_to_string(root.join("Cargo.toml")).expect("written");
+    assert!(manifest.contains("name = \"here-lang\""), "{manifest}");
+}
+
+#[test]
+fn a_library_joins_a_workspace_whose_default_members_come_first() {
+    let root = folder("init-default-members");
+    fs::write(
+        root.join("Cargo.toml"),
+        "[workspace]\ndefault-members = []\nmembers = []\n",
+    )
+    .expect("written");
+    let ran = langmeld(&root, &["init", "--lib", "crates/shapes-lang"]);
+    assert_eq!(ran.code, 0, "{}", ran.err);
+    let manifest = fs::read_to_string(root.join("Cargo.toml")).expect("there");
+    assert_eq!(
+        manifest,
+        "[workspace]\ndefault-members = []\nmembers = [\"crates/shapes-lang\"]\n"
+    );
+}
+
+#[test]
+fn a_handler_is_asked_of_a_node_in_the_project_above_the_root_file() {
+    let root = folder("generate-choice");
+    assert_eq!(langmeld(&root, &["init", "choice-lang"]).code, 0);
+    let project = root.join("choice-lang");
+    let ran = langmeld(&project, &["generate", "handler", "Statement"]);
+    assert_eq!(ran.code, 2, "{}", ran.out);
+    assert!(ran.err.contains("is a choice"), "{}", ran.err);
+    let ran = langmeld(&project, &["generate", "rule", "Self"]);
+    assert_eq!(ran.code, 2, "{}", ran.out);
+
+    // By the path of the root file, the project is still the one above it.
+    let ran = langmeld(
+        &project,
+        &[
+            "generate",
+            "handler",
+            "Let",
+            "--path",
+            "language/main.langmeld",
+        ],
+    );
+    assert_eq!(ran.code, 0, "{}", ran.err);
+    assert!(project.join("src/handlers.rs").is_file());
 }

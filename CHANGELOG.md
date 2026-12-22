@@ -30,6 +30,14 @@ releases is described in [docs/releasing.md](docs/releasing.md).
 - Generated code no longer makes Clippy warn about token kinds written one by one.
 - A grammar with problems is shown on several lines when a build script returns the error,
   not as one line of escapes.
+- `init` refuses names that would give a project that does not build, such as words of Rust,
+  and fills the current folder with `init .`.
+- `init --lib` adds the member also where `default-members` comes first or the workspace
+  has no list of members.
+- `init --lib` refuses `--bins`, which it could not follow.
+- `generate` accepts the path of the root file of a project, explains that a choice has no
+  handler, and refuses a rule called `Self`.
+- `explain` takes a code in small letters too.
 
 ## [0.8.1] - 2026-12-05
 

@@ -41,7 +41,7 @@ enum Command {
         #[arg(long, value_name = "PATH")]
         lib: Option<PathBuf>,
         /// Which programs the project has.
-        #[arg(long, value_enum, default_value = "single")]
+        #[arg(long, value_enum, default_value = "single", conflicts_with = "lib")]
         bins: init::Layout,
         /// Depend on a checkout of Langmeld instead of a release.
         #[arg(long, hide = true)]
@@ -155,10 +155,12 @@ fn finish(result: Result<(), Failure>) -> ExitCode {
     }
 }
 
-fn explain(code: &str) -> Result<(), Failure> {
-    let text = langmeld_syntax::explain(code).ok_or_else(|| {
+fn explain(asked: &str) -> Result<(), Failure> {
+    // Codes are written in capitals, but need not be typed so.
+    let code = asked.to_ascii_uppercase();
+    let text = langmeld_syntax::explain(&code).ok_or_else(|| {
         Failure::Unable(format!(
-            "there is no diagnostic code `{code}`; codes look like `LM-P001`"
+            "there is no diagnostic code `{asked}`; codes look like `LM-P001`"
         ))
     })?;
     line(&format!("{code}\n\n{text}"));

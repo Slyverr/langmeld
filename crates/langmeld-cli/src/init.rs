@@ -41,6 +41,19 @@ const RESERVED: [&str; 12] = [
     "lib",
 ];
 
+/// Words of Rust, which cannot name the crate that Rust code uses.
+const KEYWORDS: [&str; 52] = [
+    "Self", "abstract", "as", "async", "await", "become", "box", "break", "const", "continue",
+    "crate", "do", "dyn", "else", "enum", "extern", "false", "final", "fn", "for", "gen", "if",
+    "impl", "in", "let", "loop", "macro", "match", "mod", "move", "mut", "override", "priv", "pub",
+    "ref", "return", "self", "static", "struct", "super", "trait", "true", "try", "type", "typeof",
+    "unsafe", "unsized", "use", "virtual", "where", "while", "yield",
+];
+
+/// Names a program or an extension of files cannot have: Cargo keeps the first four for
+/// its own folders, and would build an example that ends in `.rs`.
+const TAKEN_SHORT: [&str; 5] = ["build", "deps", "examples", "incremental", "rs"];
+
 /// The parts of the templates that depend on the project.
 struct Names {
     /// The package, such as `shapes-lang`.
@@ -85,9 +98,21 @@ fn names(package: &str) -> Result<Names, Failure> {
         .filter(char::is_ascii_alphanumeric)
         .map(|c| c.to_ascii_lowercase())
         .collect();
+    let module = package.replace('-', "_");
+    if KEYWORDS.contains(&module.as_str()) {
+        return Err(Failure::Unable(format!(
+            "`{package}` cannot name a package: `{module}` is a word of Rust"
+        )));
+    }
+    if TAKEN_SHORT.contains(&short.as_str()) {
+        return Err(Failure::Unable(format!(
+            "`{package}` cannot name a package: its program and its files would be called \
+             `{short}`, which Cargo keeps for itself"
+        )));
+    }
     Ok(Names {
         package: package.to_owned(),
-        module: package.replace('-', "_"),
+        module,
         codes: short.to_ascii_uppercase(),
         language,
         short,
@@ -201,7 +226,10 @@ fn files(names: &Names, source: &str, layout: Layout, library: bool) -> Vec<(Str
 }
 
 fn write(project: &Path, files: &[(String, String)]) -> Result<(), Failure> {
-    let occupied = std::fs::read_dir(project).is_ok_and(|mut entries| entries.next().is_some());
+    // A repository that was just started holds nothing to overwrite.
+    let occupied = std::fs::read_dir(project).is_ok_and(|mut entries| {
+        entries.any(|entry| entry.map_or(true, |e| e.file_name() != ".git"))
+    });
     if occupied || project.is_file() {
         return Err(Failure::Unable(format!(
             "{} is not empty",
@@ -292,7 +320,26 @@ fn is_member(manifest: &str, path: &str) -> bool {
 /// The manifest with `path` among the members, keeping its layout. `None` if it has
 /// no list of members to add to.
 fn with_member(manifest: &str, path: &str) -> Option<String> {
-    let start = manifest.find("members")?;
+    // Not the end of another key, such as `default-members`.
+    let start = manifest
+        .match_indices("members")
+        .map(|(at, _)| at)
+        .find(|&at| {
+            !manifest
+                .get(..at)
+                .and_then(|before| before.chars().next_back())
+                .is_some_and(|c| c.is_alphanumeric() || c == '-' || c == '_')
+        });
+    let Some(start) = start else {
+        // A workspace with no list yet gets one.
+        let at = manifest.find("[workspace]\n")? + "[workspace]\n".len();
+        let updated = format!(
+            "{}members = [\"{path}\"]\n{}",
+            manifest.get(..at)?,
+            manifest.get(at..)?
+        );
+        return is_member(&updated, path).then_some(updated);
+    };
     let open = start + manifest.get(start..)?.find('[')?;
     let close = open + manifest.get(open..)?.find(']')?;
     let list = manifest.get(open + 1..close)?;
@@ -361,14 +408,27 @@ pub(crate) fn run(
         return Ok(());
     }
     let name = name.ok_or_else(|| Failure::Unable("name the project".to_owned()))?;
-    let names = names(name)?;
-    write(Path::new(name), &files(&names, &source, layout, false))?;
+    // `.` is the current folder, which names the project.
+    let here = (name == ".")
+        .then(std::env::current_dir)
+        .and_then(Result::ok)
+        .and_then(|dir| {
+            dir.file_name()
+                .map(|name| name.to_string_lossy().into_owned())
+        });
+    let folder = Path::new(name);
+    let names = names(here.as_deref().unwrap_or(name))?;
+    write(folder, &files(&names, &source, layout, false))?;
     let run = match layout {
         Layout::Split => format!("cargo run --bin {} -- run", names.short),
         Layout::Single | Layout::Multicall => "cargo run -- run".to_owned(),
     };
+    let (place, change) = match here {
+        Some(_) => ("this folder", String::new()),
+        None => (name, format!("    cd {name}\n")),
+    };
     line(&format!(
-        "Created the {} language in {name}. Try it:\n\n    cd {name}\n    {run} \
+        "Created the {} language in {place}. Try it:\n\n{change}    {run} \
          examples/hello.{}\n\nREADME.md says what to change.",
         names.language, names.short
     ));

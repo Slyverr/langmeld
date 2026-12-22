@@ -321,15 +321,18 @@ impl<'l> App<'l> {
     }
 
     fn explain(&self, matches: &ArgMatches) -> Result<(), Failure> {
-        let code = matches.get_one::<String>("code").map_or("", String::as_str);
-        let text = self
-            .explanations
-            .get(code)
-            .map(String::as_str)
-            .or_else(|| explain(code))
+        let asked = matches.get_one::<String>("code").map_or("", String::as_str);
+        // Codes are written in capitals, but need not be typed so.
+        let capitals = asked.to_ascii_uppercase();
+        let (code, text) = [asked, capitals.as_str()]
+            .into_iter()
+            .find_map(|code| {
+                let own = self.explanations.get(code).map(String::as_str);
+                own.or_else(|| explain(code)).map(|text| (code, text))
+            })
             .ok_or_else(|| {
                 Failure::Unable(format!(
-                    "there is no diagnostic code `{code}`; codes look like `LM-P001`"
+                    "there is no diagnostic code `{asked}`; codes look like `LM-P001`"
                 ))
             })?;
         line(&format!("{code}\n\n{text}"));

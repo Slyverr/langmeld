@@ -25,8 +25,9 @@ You need [Rust](https://rustup.rs/).
 | What the parser should give | `corpus/*.txt` |
 
 After changing the grammar, build: the compiler shows what the code does not handle yet.
-`{{tools}} test --update` writes what the parser makes of new cases into the corpus;
-read the result before keeping it.
+`{{tools}} test --update` writes what the parser makes of every case that differs into the
+corpus, so a mistake of the grammar is written there too: read the changes before keeping
+them.
 
 The [`langmeld` command](https://github.com/Slyverr/langmeld/blob/main/docs/reference/cli.md)
 checks the grammar and tries files without building: `langmeld check`, `langmeld parse

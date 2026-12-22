@@ -27,6 +27,12 @@ impl Refused {
 /// The project that `path` names: a `.langmeld` file, or a folder with a manifest.
 pub(crate) fn find(path: &Path) -> Result<Project, Refused> {
     if path.is_file() {
+        if let Some(dir) = folder_of_root(path) {
+            return Ok(Project {
+                dir,
+                root: path.to_path_buf(),
+            });
+        }
         let dir = path
             .parent()
             .filter(|dir| !dir.as_os_str().is_empty())
@@ -67,6 +73,25 @@ pub(crate) fn find(path: &Path) -> Result<Project, Refused> {
         dir: path.to_path_buf(),
         root: path.join(manifest.root),
     })
+}
+
+/// The folder of the project whose root file is `file`: the nearest one above it with a
+/// manifest, if that manifest names it.
+fn folder_of_root(file: &Path) -> Option<PathBuf> {
+    let folder = file
+        .ancestors()
+        .skip(1)
+        .map(|folder| {
+            if folder.as_os_str().is_empty() {
+                Path::new(".")
+            } else {
+                folder
+            }
+        })
+        .find(|folder| folder.join(MANIFEST_NAME).is_file())?;
+    let found = find(folder).ok()?;
+    let same = found.root.canonicalize().ok()? == file.canonicalize().ok()?;
+    same.then_some(found.dir)
 }
 
 /// A path as it is shown: with `/`, and without a leading `./`.
