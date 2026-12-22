@@ -1,27 +1,21 @@
 name: Bug report
 description: Something does not work as it should
-labels: [bug]
+labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: >
-        Report security problems
+        Thanks for reporting. Check the open issues first, and report security problems
         [privately](https://github.com/Slyverr/langmeld/security/advisories/new), not here.
   - type: textarea
-    id: happened
+    id: problem
     attributes:
-      label: What happened
-      description: Include the full error message, if there is one.
+      label: What happened?
+      description: What you saw, and what you expected instead. Include the full error message, if there is one.
     validations:
       required: true
   - type: textarea
-    id: expected
-    attributes:
-      label: What you expected
-    validations:
-      required: true
-  - type: textarea
-    id: steps
+    id: reproduce
     attributes:
       label: Steps to reproduce
       description: The smallest grammar, code or commands that show the problem.
@@ -34,10 +28,13 @@ body:
       description: A release tag or commit hash.
     validations:
       required: true
-  - type: textarea
+  - type: input
     id: environment
     attributes:
       label: Environment
       description: Operating system, Rust version, and the editor or browser if it matters.
-    validations:
-      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: Remove tokens, addresses and anything private first.

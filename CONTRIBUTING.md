@@ -1,33 +1,19 @@
-# Contributing to Langmeld
+# Contributing
 
-Thanks for your interest in Langmeld! Contributions of every size are welcome, from a typo
-fix or a bug report to a new feature.
+Thanks for helping with Langmeld. Bug reports, ideas, documentation fixes, translations and
+code are all welcome, and you don't need to be an expert: a clear report of what didn't work
+already helps. For anything large, open an issue first so we can agree on the approach before
+you build it.
 
 Langmeld is experimental and at an early stage, so expect things to change. For what the
 project is, see [README.md](README.md).
 
-## Ways to contribute
-
-- **Report a bug:** see [Reporting issues](#reporting-issues).
-- **Suggest an idea:** open an issue before building it, so the approach can be agreed.
-- **Improve the docs:** fix whatever is unclear, missing or out of date.
-- **Write code:** start with [Setup](#setup), then follow the [Workflow](#workflow).
-
-## Contents
-
-| To | Read |
-|----|------|
-| Get started | [Setup](#setup), [Commands](#commands), [Project structure](#project-structure) |
-| Make a change | [Workflow](#workflow), [Rules](#rules), [Code conventions](#code-conventions) |
-| Submit it | [Commits](#commits), [Changelog](#changelog), [Documentation](#documentation), [Pull requests](#pull-requests) |
-| Publish a version | [Releases](#releases) (maintainers) |
-
-This file is the source of truth for how work is done in Langmeld, by humans and AI agents
-alike.
+This file is how work is done here, for people and AI agents alike. Changelog, version and
+release rules are in [docs/releasing.md](docs/releasing.md).
 
 ## Setup
 
-You need [rustup](https://rustup.rs/), which installs the toolchain pinned in
+Requires [rustup](https://rustup.rs/), which installs the toolchain pinned in
 `rust-toolchain.toml`, and a C linker (`cc`). With [Nix](https://nixos.org/) flakes enabled,
 `nix develop` provides both, plus the other development tools; [direnv](https://direnv.net/)
 users can run `direnv allow` instead.
@@ -38,9 +24,7 @@ cd langmeld
 cargo fetch --locked
 ```
 
-Verify it works by running the tests (see Commands).
-
-## Commands
+Verify it works by running the tests (below).
 
 | Task | Command |
 |------|---------|
@@ -55,7 +39,7 @@ Verify it works by running the tests (see Commands).
 | **Check (local)** | `cargo xtask check`: format, lint, tests and WASM build in under two minutes |
 | Pull-request set | `cargo xtask ci`: the same with more test cases, plus doc tests, WASM tests in Node, and an end-to-end test that starts a language of every layout of programs and builds it |
 
-## Project structure
+## Layout
 
 | Path | Contains |
 |------|----------|
@@ -73,25 +57,14 @@ Verify it works by running the tests (see Commands).
 | `.github/workflows/` | CI on every pull request, and the longer nightly run |
 | `nix/` | The Nix development shell, loaded by `flake.nix` |
 
-## Workflow
-
-1. Open or pick an issue for anything non-trivial, so the approach can be agreed first.
-2. Branch from `main`: `<type>/<short-description>` (e.g. `feat/export-csv`,
-   `fix/login-crash`). Fork the repository first if you can't push to it.
-3. Keep changes focused: one concern per branch, no unrelated refactors.
-4. Before pushing, run `cargo xtask check` (see Commands).
-5. Update [CHANGELOG.md](CHANGELOG.md) in the same commit as a user-facing change (see
-   Changelog).
-6. Update docs affected by the change (see Documentation).
-7. Open a pull request (see Pull requests).
-
 ## Rules
 
-- **Always:** follow existing patterns in the code you touch; add tests for new behavior.
-- **Discuss first:** new dependencies, changes to public APIs or file formats, CI/build
+- Follow existing patterns; the formatter and linter have the final word.
+- One concern per change, without unrelated refactors.
+- Add tests for new behavior.
+- Discuss first: new dependencies, changes to public interfaces or file formats, CI and build
   configuration, deleting files, anything security-related.
-- **Never:** commit secrets or credentials; edit generated files by hand; rewrite `main`
-  or a published tag.
+- Never commit secrets, edit generated files by hand, or rewrite published history.
 - **Done:** a change is done when it has been shown working, not only when its tests pass.
 - **Maintainer-owned:** the grammar that describes `.langmeld` files and the public API of
   the `langmeld` crate. Others propose changes to them; the maintainer writes or approves
@@ -99,7 +72,6 @@ Verify it works by running the tests (see Commands).
 
 ## Code conventions
 
-- Follow the existing style; the formatter and linter are the final word.
 - Never panic on user input. Use `expect` only for real invariants, and state the reason.
 - `unsafe` code is forbidden by the workspace lints.
 - `langmeld-syntax`, `langmeld-meta` and `langmeld-ide` must keep building for
@@ -115,42 +87,20 @@ Verify it works by running the tests (see Commands).
 - `examples/` holds languages built with Langmeld only, each showing what the framework can
   do. Prefer a few that show a lot over many small ones.
 
-## Commits
+## Changes
 
-Use [Conventional Commits](https://www.conventionalcommits.org/). The title says where the
-change took effect:
-
-| Change | Title | Example |
-|--------|-------|---------|
-| Inside one area | `<type>(<area>/<scope>): <summary>` | `feat(langmeld-syntax/lexer): add nested comments` |
-| Repository | `<type>(<scope>): <summary>` | `chore(release): prepare v0.2.0` |
-| Repository, no clear scope | `<type>: <summary>` | `docs: fix broken links` |
-
-- `<area>` is a crate's full name or a top-level folder, such as `examples` or `docs`, and
-  `<scope>` is the part of it that the work targets.
-- Types: `feat`, `fix`, `docs`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`.
-- The body is optional. Add one when the reason isn't obvious: say what was wrong or
-  missing and why it matters, then what changed. Leave a blank line after the title, wrap
-  at 72 characters, and use plain sentences or short bullets. Don't list the files touched
-  or repeat the title.
-- Commit messages carry no co-author or tool credit lines.
-- Breaking changes: add `!` before the colon (`feat(langmeld-syntax/parser)!: ...`) and
-  explain in the body.
-- Every commit builds. Give each crate its own commit when that stays true.
-- Before a pull request is merged, fold each fix for its own work into the commit it fixes.
-
-## Changelog
-
-[CHANGELOG.md](CHANGELOG.md) follows [Keep a Changelog](https://keepachangelog.com/).
-
-- Add an entry under `## [Unreleased]` for every user-facing change, in the matching
-  section: `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`. Create a
-  section only when it gets its first entry; never leave empty ones.
-- Put the entry in the commit that makes the change, not in a batch at the end. If it was
-  forgotten, fold it into that commit, or add a `docs(changelog): ...` commit if you would
-  rather not rewrite the branch.
-- Write for users, not developers: what changed and why it matters, one line each.
-- Skip internal-only changes (refactors, CI, tests) unless they affect users.
+1. Branch from `main`: `<type>/<short-description>`, for example `feat/export-csv` or
+   `fix/login-crash`. Fork the repository first if you can't push to it. A fix for a
+   published version may target a `release/vX.Y` branch (see
+   [releasing](docs/releasing.md)).
+2. Run `cargo xtask check` (see [Setup](#setup)). CI runs on every pull request and must pass before
+   merging.
+3. Update the README, the [docs](docs/README.md) or this file if behavior, setup, usage or
+   commands changed, and the changelog if users will notice the change.
+4. Open a pull request: what changed and why, the checks you ran, and whether it needs no
+   release, a patch or a minor one. Fill in the
+   [pull request template](.github/pull_request_template.md), also when you open it from the
+   command line.
 
 ## Documentation
 
@@ -159,64 +109,69 @@ change took effect:
 - Docs change with the code: update affected docs in the same branch, including this file
   when setup, commands or structure change.
 
-## Pull requests
+## Merging
 
-Fill in the [pull request template](.github/pull_request_template.md); GitHub adds it to a
-new pull request. A pull request opened from the command line must use it too.
+- Every change reaches `main` or a release branch through a pull request, including
+  maintainers' own. The first commit and release commits are the only exceptions.
+- The checks must pass before merging.
+- Merge by rebasing, never squashing, so each commit lands as written and history stays linear.
+- A maintainer reviews contributors' pull requests. Maintainers' own need no approval.
 
-Every change reaches `main` through a pull request, however small. Once every check passes,
-it is merged with **Rebase and merge**, which keeps each commit and a linear history.
+## Commits
 
-## Releases
+[Conventional Commits](https://www.conventionalcommits.org/): `type(scope): summary`, with
+`feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `build`, `ci` or `chore`. Add `!` after
+the type or scope for a breaking change. Each commit is one complete change that leaves the
+project working; give each crate its own commit when that stays true.
 
-Only maintainers release. Contributors add their line under `## [Unreleased]` and leave
-version numbers and tags alone.
+If you forgot part of the change you just committed, and that commit is not pushed, add it to
+that commit (`git commit --amend`) instead of making a new one; for an earlier unpushed
+commit, use `git commit --fixup` and squash it in. Keep unrelated work separate, and never
+rewrite a commit that has been pushed.
 
-Versions follow [Semantic Versioning](https://semver.org/): MAJOR for breaking changes,
-MINOR for features, PATCH for fixes. While the version is 0.x, a breaking change bumps
-MINOR.
+The scope says where the change is, in at most two parts, `area/part`, and never three:
 
-### When to release
+- **Area:** a crate by its full name, or a top-level folder such as `examples` or `docs`.
+- **Part:** one feature or module inside that area.
 
-Release a minor or major version when its features are ready. Release a patch at once for
-an urgent fix: a crash, a wrong result, a security problem or a broken install. Other fixes
-wait under `## [Unreleased]` until together they are worth an upgrade, or until the next
-minor version. Changes that users would not notice, such as tests, CI or refactoring, need
-no release.
+Pick it from what the commit touches:
 
-### How to release
+1. One part of one area: both, as in `fix(langmeld-cli/web): …`.
+2. Several parts of one area: the area alone, as in `feat(langmeld-cli): …`.
+3. Several areas: the one the change is about, if the others only follow it; otherwise no
+   scope.
+4. Repository-wide files and settings: no scope.
 
-The release is one commit, `chore(release): prepare vX.Y.Z`, at the end of the pull request
-that holds the last changes. If those changes are already merged and nothing else is
-pending, open a pull request with only this commit.
+The body is optional. Add one when the commit covers several changes, when the summary does
+not explain why, or when someone has to do something after it. Wrap it at about 72
+characters, and don't list the files touched or repeat the title:
 
-1. In [CHANGELOG.md](CHANGELOG.md), rename `## [Unreleased]` to
-   `## [X.Y.Z] - YYYY-MM-DD` and add a fresh empty `## [Unreleased]` above it.
-2. In `Cargo.toml`, set `version` under `[workspace.package]` and in the entries for our own
-   crates under `[workspace.dependencies]` (a test fails when they differ). Update
-   `Cargo.lock` and `fuzz/Cargo.lock` too.
-3. Commit, and merge the pull request once every check passes.
-4. Update `main`, then put a signed tag on the release commit and push it. Merging gives
-   commits new hashes, so tag the one on `main`, not the one on the branch.
+```text
+fix(area/part): say what the change does, in the imperative
 
-   ```sh
-   git switch main && git pull --ff-only
-   git log -1 --oneline                  # the chore(release) commit, or find its hash
-   git tag -s vX.Y.Z <hash> -m vX.Y.Z
-   git push origin vX.Y.Z
-   ```
+A short paragraph on what was wrong or missing, and how this solves it.
 
-Pushing the tag runs the release workflow. It checks that the tag matches the workspace
-version, runs every CI check, builds the `langmeld` binaries for Linux, macOS and Windows,
-and creates the GitHub Release with the changelog section as its notes. When the repository variable
-`PUBLISH_CRATES` is `true`, it also publishes the five crates to crates.io in dependency
-order, which cannot be undone. A crate whose version is already there is skipped, so a
-failed run can be repeated.
+- One line for each notable change
+- Another one
 
-## Reporting issues
+Anything else worth knowing: trade-offs, limits, what to do after
+updating. Leave this out if there is nothing to add.
 
-Open an issue with the bug report or feature request form. For a bug, include what you
-expected, what happened, steps to reproduce, and your version and environment. Report
-security issues
-[privately](https://github.com/Slyverr/langmeld/security/advisories/new), not in public
-issues.
+Fixes #12
+```
+
+The last lines are references: `Fixes #12` closes the issue, `Refs #12` only links it, and a
+breaking change adds `BREAKING CHANGE: what users must do`. Commit messages carry no
+co-author or tool credit lines.
+
+## Reporting problems
+
+Use the bug report or feature request form. Say what you expected, what happened, how to
+reproduce it, and your version. Report security issues
+[privately](https://github.com/Slyverr/langmeld/security/advisories/new), never in a public
+issue.
+
+## License
+
+Contributions are accepted under the project's licenses, [MIT](LICENSE-MIT) or
+[Apache-2.0](LICENSE-APACHE), at your option.

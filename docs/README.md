@@ -24,6 +24,7 @@ Update this list when adding, renaming or removing a document.
 
 ### Top level
 
+- [releasing.md](releasing.md): the changelog, which version comes next, and how a release is made
 - [dogfood-log.md](dogfood-log.md): problems met while building real languages with Langmeld
 - [learning/notes.md](learning/notes.md): the maintainer's own explanations of the ideas the parser rests on
 
