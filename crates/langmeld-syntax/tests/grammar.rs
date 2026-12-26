@@ -1432,6 +1432,63 @@ fn token_problems_use_the_same_form() {
     );
 }
 
+fn warnings(language: &Language) -> Vec<String> {
+    language.warnings().iter().map(say).collect()
+}
+
+#[test]
+fn a_pattern_that_others_always_win_over_is_a_warning() {
+    let language = build(
+        basics("G")
+            .token(Token::regex("select", "[sS]elect"))
+            .token(Token::regex("plus", r"\+"))
+            .rule(
+                "File",
+                many(choice![r("select"), r("plus"), lit("+"), r("ident")]),
+            ),
+    );
+    let fix = "[To fix this, write a word as `\"text\"` in a rule instead, or declare the \
+               narrower token first.]";
+    assert_eq!(
+        warnings(&language),
+        [
+            format!(
+                "LM-G017 token `select` can never match, because `ident` reads the same text \
+                 and wins {fix}"
+            ),
+            format!(
+                "LM-G017 token `plus` can never match, because `+` reads the same text and wins \
+                 {fix}"
+            ),
+        ]
+    );
+    assert_eq!(language.warnings()[0].severity, Severity::Warning);
+}
+
+#[test]
+fn a_pattern_that_wins_for_some_text_is_not_warned_about() {
+    let language = build(
+        Language::builder("G")
+            .token(Token::regex("select", "select"))
+            .token(Token::preset("ident", Preset::Ident(IdentStyle::Xid)))
+            // Longer than any identifier, not all of it one, and not ASCII.
+            .token(Token::regex("dashed", "[a-z]+(-[a-z]+)+"))
+            .token(Token::regex("loose", "[a-z$]+"))
+            .token(Token::regex("accent", "\u{e9}"))
+            .rule(
+                "File",
+                many(choice![
+                    r("select"),
+                    r("ident"),
+                    r("dashed"),
+                    r("loose"),
+                    r("accent")
+                ]),
+            ),
+    );
+    assert_eq!(warnings(&language), Vec::<String>::new());
+}
+
 #[test]
 fn ambiguous_operators_are_refused() {
     assert_eq!(

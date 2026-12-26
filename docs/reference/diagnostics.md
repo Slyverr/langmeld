@@ -59,6 +59,7 @@ refused. A warning leaves the grammar usable and is listed by `Language::warning
 | `LM-G014` | Error | The language has more tokens, rules and literals than a kind number can count |
 | `LM-G015` | Warning | A custom rule does not say what it can start with, so it may start with anything and choices around it cannot be checked |
 | `LM-G016` | Error | A choice needs to look further ahead than can be checked for a grammar this large |
+| `LM-G017` | Warning | A token's pattern can never match, because other tokens win every text it matches |
 
 ## Problems in `.langmeld` files
 

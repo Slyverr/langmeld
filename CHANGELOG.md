@@ -8,6 +8,11 @@ releases is described in [docs/releasing.md](docs/releasing.md).
 
 ## [Unreleased]
 
+### Added
+
+- `LM-G017`, a warning about a token whose pattern can never match because other tokens win
+  every text it matches, such as `/select/` declared after the identifier.
+
 ## [0.8.2] - 2026-12-26
 
 ### Security
