@@ -54,6 +54,25 @@ fn a_loop_runs_after_the_statements_of_a_used_file() {
 }
 
 #[test]
+fn only_a_text_or_a_list_has_a_length() {
+    let folder = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("mill-len");
+    std::fs::create_dir_all(&folder).expect("a folder");
+    let file = folder.join("len.mill");
+    let check = |text: &str| {
+        std::fs::write(&file, text).expect("written");
+        mill(&["check", file.to_str().expect("a path")])
+    };
+    let (code, _, err) = check("print(len([1, 2]) + len(\"ab\") + len([]))\n");
+    assert_eq!(code, 0, "{err}");
+    let (code, _, err) = check("print(len(5))\n");
+    assert_eq!(code, 1, "{err}");
+    assert!(
+        err.contains("error[MILL001]: `len` takes a text or a list, found Int\n"),
+        "{err}"
+    );
+}
+
+#[test]
 fn type_problems_are_reported_in_the_file_that_has_them() {
     let (code, _, err) = mill(&["check", "examples"]);
     assert_eq!(code, 1);

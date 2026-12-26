@@ -215,7 +215,15 @@ impl Checker<'_> {
                 signature.result.clone(),
             ),
             None if name == "print" => (vec![Type::Unknown], Type::Nothing),
-            None if name == "len" => (vec![Type::Unknown], Type::Int),
+            None if name == "len" => {
+                if let [(arg, given)] = args.as_slice()
+                    && !matches!(given, Type::Text | Type::List(_) | Type::Unknown)
+                {
+                    let message = format!("`len` takes a text or a list, found {given}");
+                    self.error("MILL001", arg.range(), message);
+                }
+                (vec![Type::Unknown], Type::Int)
+            }
             None => {
                 if self.names.get(&name).is_some() {
                     let message = format!("`{name}` is not a function");
