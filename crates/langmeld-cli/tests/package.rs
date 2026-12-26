@@ -203,6 +203,17 @@ fn a_grammar_with_problems_makes_no_extension() {
 }
 
 #[test]
+fn a_problem_of_the_manifest_is_shown_as_the_problem_it_is() {
+    let root = folder("package-manifest");
+    fs::write(root.join("langmeld.toml"), "layuot = 1\n").expect("written");
+    for arguments in [&["package", "vscode"][..], &["package", "web"]] {
+        let ran = langmeld(&root, arguments);
+        assert_eq!(ran.code, 2, "{}", ran.err);
+        assert!(ran.err.starts_with("error[LM-M002]: "), "{}", ran.err);
+    }
+}
+
+#[test]
 fn a_path_that_does_not_exist_cannot_run() {
     let root = folder("package-missing");
     let ran = langmeld(&root, &["package", "vscode", "nowhere"]);

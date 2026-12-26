@@ -17,10 +17,10 @@ pub(crate) struct Project {
 pub(crate) struct Refused(pub(crate) String);
 
 impl Refused {
-    /// The reason as a failure of a command that reports its own `error:` line.
+    /// Says why, and gives the failure that is left: one with no reason to say.
     pub(crate) fn failure(self) -> langmeld_cli::Failure {
-        let text = self.0.trim_end();
-        langmeld_cli::Failure::Unable(text.strip_prefix("error: ").unwrap_or(text).to_owned())
+        langmeld_cli::error_line(self.0.trim_end());
+        langmeld_cli::Failure::Unable(String::new())
     }
 }
 
