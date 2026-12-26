@@ -46,6 +46,8 @@ releases is described in [docs/releasing.md](docs/releasing.md).
 - `check`, `test`, `generate` and `package` find the project from a folder inside it.
 - `init --lib .` makes the library in the current folder, and `init` refuses names that
   would build with warnings.
+- `langmeld parse` uses the language of the project it runs in when `--grammar` is left
+  out, as the README of a new project says, and `--grammar` takes the folder of a project.
 
 ## [0.8.1] - 2026-12-05
 

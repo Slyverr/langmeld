@@ -7,16 +7,23 @@ use langmeld_meta::corpus::render_parse;
 use langmeld_meta::{Source, load_language};
 use langmeld_syntax::{FileId, Severity, SourceFile, parse};
 
-use crate::project::shown;
+use crate::project::{self, shown};
 
 pub(crate) fn run(grammar: &Path, file: &Path) -> ExitCode {
-    let loaded = match load_language(Source::path(grammar).generic()) {
+    let root = match project::find(grammar) {
+        Ok(found) => found.root,
+        Err(refused) => {
+            eprintln!("{}", refused.0.trim_end());
+            return ExitCode::from(2);
+        }
+    };
+    let loaded = match load_language(Source::path(&root).generic()) {
         Ok(loaded) => loaded,
         Err(error) => {
             eprint!("{}", error.rendered());
             eprintln!(
                 "error: {} has problems, so it cannot parse files",
-                shown(grammar)
+                shown(&root)
             );
             return ExitCode::FAILURE;
         }
