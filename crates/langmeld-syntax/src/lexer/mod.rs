@@ -3,6 +3,7 @@
 mod compile;
 mod run;
 mod scan;
+mod shadow;
 mod spec;
 
 use std::fmt;

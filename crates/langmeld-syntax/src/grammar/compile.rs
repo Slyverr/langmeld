@@ -164,6 +164,22 @@ pub(super) fn compile(builder: LanguageBuilder) -> Result<Language, Vec<Diagnost
             .about(&rule.name),
         );
     }
+    for (token, winner) in lexer.iter().flat_map(Lexer::shadowed) {
+        warnings.push(
+            to_fix(
+                warning(
+                    "LM-G017",
+                    format!(
+                        "token `{token}` can never match, because `{winner}` reads the same \
+                         text and wins"
+                    ),
+                ),
+                "write a word as `\"text\"` in a rule instead, or declare the narrower token \
+                 first",
+            )
+            .about(token),
+        );
+    }
     if let Some(root) = numbering.root {
         let closers: Vec<SyntaxKind> = terminators
             .iter()

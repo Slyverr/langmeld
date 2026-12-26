@@ -207,6 +207,13 @@ Looking two or three tokens ahead costs more the larger a grammar is. Factor out
 common start of the choice so that fewer tokens decide it, or use `try` or an
 `extern rule`.
 
+## LM-G017
+A token can never match, because others win every text it matches.
+
+When two tokens match the same longest text, fixed text wins, and otherwise the one
+declared first. Declare the narrower token before the wider one. A fixed word needs no
+token: write it as `"text"` in the rules that use it.
+
 ## LM-F001
 A file does not start with `langmeld 1`.
 
