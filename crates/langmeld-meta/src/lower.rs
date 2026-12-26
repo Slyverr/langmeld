@@ -635,12 +635,12 @@ impl Lowering<'_> {
                 })
             }
         };
-        // A result that no rule or expression names is a node the code makes.
+        // A result that no other rule or expression names is a node the code makes.
         let produces: Vec<String> = declared
             .all("ident")
             .nth(1)
             .map(|kind| kind.text().to_owned())
-            .filter(|kind| !self.rules.contains(kind))
+            .filter(|kind| *kind == word || !self.rules.contains(kind))
             .into_iter()
             .collect();
         let first = self.strings(&declared);

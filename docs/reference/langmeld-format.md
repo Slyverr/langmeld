@@ -259,7 +259,7 @@ expr Expr {
 
 - `extern token Name` is a token whose text Rust code recognises.
 - `extern rule Name -> Kind first "(" ...` is a rule that Rust code parses. `-> Kind` names the
-  node it makes, and `first` lists the tokens it can start with, so that choices around it
+  node it makes, which can be `Name` too, and `first` lists the tokens it can start with, so that choices around it
   can still be checked. Without `first` it may start with anything, which is a warning
   (`LM-G015`).
 

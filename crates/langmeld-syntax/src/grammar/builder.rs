@@ -465,6 +465,14 @@ impl ExternRule {
         self.produces.extend(nodes.into_iter().map(Into::into));
         self
     }
+
+    /// Whether the one node the function makes has the name of the rule.
+    pub(crate) fn makes_its_own_node(&self) -> bool {
+        self.produces
+            .iter()
+            .map(String::as_str)
+            .eq([self.name.as_str()])
+    }
 }
 
 #[derive(Clone)]

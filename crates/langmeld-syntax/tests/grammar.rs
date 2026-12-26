@@ -1915,6 +1915,30 @@ fn an_extern_rule_calls_back_into_declared_rules_and_recovers_there() {
 }
 
 #[test]
+fn custom_code_may_make_a_node_with_the_name_of_its_rule() {
+    let hook = |nodes: &[&str]| {
+        basics("Raw").rule("File", many(r("Block"))).extern_rule(
+            ExternRule::new("Block", |p| {
+                let node = p.start();
+                p.bump();
+                let kind = p.kind_of("Block");
+                node.complete(p, kind);
+            })
+            .first(["<"])
+            .produces(nodes.iter().copied()),
+        )
+    };
+    let language = build(hook(&["Block"]));
+    assert_eq!(tree(&language, "< <"), "(File (Block <) (Block <))");
+    // With more nodes, the name would stand for one of them and for all of them.
+    assert!(
+        refused(hook(&["Block", "Other"]))
+            .iter()
+            .any(|p| p.starts_with("LM-G011")),
+    );
+}
+
+#[test]
 fn custom_code_that_calls_the_rule_that_called_it_stops_at_once() {
     // The engine is the same one all along, so it knows `File` is under way here: no
     // second `File` is started, and the depth limit is not what ends it.

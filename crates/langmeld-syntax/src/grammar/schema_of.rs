@@ -214,7 +214,9 @@ pub(super) fn infer(definitions: &[&Definition], rules: &[Rule]) -> Schema {
                 for name in &rule.produces {
                     schema = schema.with_node(NodeSchema::new(name.clone()).open());
                 }
-                schema = schema.with_union(rule.name.clone(), rule.produces.clone());
+                if !rule.makes_its_own_node() {
+                    schema = schema.with_union(rule.name.clone(), rule.produces.clone());
+                }
             }
         }
     }
