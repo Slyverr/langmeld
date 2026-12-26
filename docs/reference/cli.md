@@ -15,7 +15,7 @@ with `cargo run -p langmeld-cli -- <command>`.
 | `lsp` | Serves `.langmeld` files to editors on standard input and output: syntax errors, the problems of the grammar for the whole project the file is in, outline, folding, colours, selection ranges, keyword completion and go-to-definition on rule, expression and token names. The option `--stdio`, which editors add, is accepted and does nothing |
 | `package vscode [PATH] [--out DIR] [--langmeld]` | Writes a Visual Studio Code extension for the language of the project at `PATH`, from the grammar and [`langmeld.toml`](langmeld-toml.md): language configuration, a TextMate grammar for colours, and the client that starts the server. `--langmeld` makes the extension for `.langmeld` files instead; `--out` overrides the folder, which is `editors/vscode` unless `package.vscode.out` says otherwise |
 | `package web [PATH]` | Writes a `web` folder for the language library at `PATH`: a WebAssembly crate with `check`, `compile` and the language server, and a playground page. `bash web/build.sh` builds it with `wasm-pack`, and any static file server serves `web/www`. Files that are there already are kept |
-| `parse --grammar PATH FILE` | Prints the tree of a file, and its problems with their source |
+| `parse [--grammar PATH] FILE` | Prints the tree of a file, and its problems with their source |
 | `test [PATH] [--update]` | Runs the corpus files in `corpus/` of a language project; `--update` rewrites what failing cases expect |
 | `explain CODE` | Says what a diagnostic code means and how to solve it |
 | `--help`, `--version` | Describes the commands, or names the version |

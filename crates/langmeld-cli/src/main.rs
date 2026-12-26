@@ -83,8 +83,8 @@ enum Command {
     },
     /// Parse a file with a language written in a `.langmeld` file, with no Rust code.
     Parse {
-        /// The `.langmeld` file of the language.
-        #[arg(long)]
+        /// The folder of the language's project, or its `.langmeld` file.
+        #[arg(long, default_value = ".")]
         grammar: PathBuf,
         /// The file to parse.
         file: PathBuf,

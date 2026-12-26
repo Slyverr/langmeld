@@ -69,6 +69,28 @@ fn a_new_language_is_a_project_of_its_own_that_the_command_can_check_and_test() 
 }
 
 #[test]
+fn parse_uses_the_language_of_the_project_it_runs_in() {
+    let root = folder("init-parse");
+    assert_eq!(langmeld(&root, &["init", "tiny-lang"]).code, 0);
+    let project = root.join("tiny-lang");
+    // As the README of a new project says.
+    let ran = langmeld(&project, &["parse", "examples/hello.tiny"]);
+    assert_eq!(ran.code, 0, "{}", ran.err);
+    let ran = langmeld(&project.join("examples"), &["parse", "hello.tiny"]);
+    assert_eq!(ran.code, 0, "{}", ran.err);
+    let ran = langmeld(
+        &root,
+        &[
+            "parse",
+            "--grammar",
+            "tiny-lang",
+            "tiny-lang/examples/hello.tiny",
+        ],
+    );
+    assert_eq!(ran.code, 0, "{}", ran.err);
+}
+
+#[test]
 fn a_release_is_what_a_new_project_depends_on_unless_told_otherwise() {
     let root = folder("init-release");
     assert_eq!(langmeld(&root, &["init", "plain"]).code, 0);
