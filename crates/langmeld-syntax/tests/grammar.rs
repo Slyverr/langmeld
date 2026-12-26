@@ -227,6 +227,99 @@ fn a_contextual_word_is_still_a_name_where_the_word_means_nothing() {
 }
 
 #[test]
+fn a_contextual_word_can_be_an_operator() {
+    let language = build(
+        basics("Tests")
+            .contextual(["in", "not", "rare", "and"])
+            .rule("File", sep(r("Expr"), "and"))
+            .expr(
+                ExprSpec::new("Expr")
+                    .atom("Name", r("ident"))
+                    .infix("In", ["in"], 4, Assoc::Left)
+                    .prefix("Not", ["not"], 9)
+                    .postfix("Rare", lit("rare"), 11),
+            ),
+    );
+    assert_eq!(
+        tree(&language, "a in b and not c rare in d"),
+        "(File (In (Name a) in (Name b)) and (In (Not not (Rare (Name c) rare)) in (Name d)))"
+    );
+    // Where an operand is expected, the words of the others are names.
+    assert_eq!(
+        tree(&language, "in in rare"),
+        "(File (In (Name in) in (Name rare)))"
+    );
+    assert_eq!(tree(&language, "not"), "(File (Name not))");
+    assert_eq!(
+        tree(&language, "not in a"),
+        "(File (In (Name not) in (Name a)))"
+    );
+}
+
+#[test]
+fn a_contextual_operator_has_its_own_kind() {
+    let language = build(
+        basics("Tests")
+            .contextual(["in"])
+            .rule("File", r("Expr"))
+            .expr(ExprSpec::new("Expr").atom("Name", r("ident")).infix(
+                "In",
+                ["in"],
+                4,
+                Assoc::Left,
+            )),
+    );
+    let root = parse(&language, "a in b").syntax();
+    let word = (root.descendants_with_tokens())
+        .filter_map(NodeOrToken::into_token)
+        .find(|token| token.text() == "in")
+        .expect("there");
+    assert_eq!(Some(word.kind()), language.kind("in"));
+}
+
+#[test]
+fn what_follows_a_contextual_word_tells_it_from_a_name() {
+    let language = build(
+        basics("Blocks")
+            .contextual(["group"])
+            .rule("File", many(r("Line")))
+            .rule("Line", seq![r("Key"), many(r("Item"))])
+            .rule("Key", seq![lit("line"), r("ident")])
+            .rule("Item", choice![r("Label"), r("Name"), r("Group")])
+            .rule("Label", seq![r("ident"), lit(":"), r("int")])
+            .rule(
+                "Group",
+                seq![lit("group"), lit("{"), many(r("Item")), lit("}")],
+            )
+            .rule("Name", r("ident")),
+    );
+    assert_eq!(
+        tree(
+            &language,
+            "line a group: 1 group { group: 2 b } group group: 3"
+        ),
+        "(File (Line (Key line a) (Label group : 1) (Group group { (Label group : 2) (Name b) }) \
+         (Name group) (Label group : 3)))"
+    );
+}
+
+#[test]
+fn a_contextual_word_that_could_go_on_as_a_name_is_the_word() {
+    let language = build(
+        basics("Heads")
+            .contextual(["part"])
+            .rule("File", many(r("Part")))
+            .rule("Part", seq![lit("part"), r("ident"), many(r("Use"))])
+            .rule("Use", seq![r("ident"), opt(seq![lit(":"), r("ident")])]),
+    );
+    // `part b` could be two names, and `part:` can only be a name.
+    assert_eq!(
+        tree(&language, "part a x part b part: y part c"),
+        "(File (Part part a (Use x)) (Part part b (Use part : y)) (Part part c))"
+    );
+}
+
+#[test]
 fn a_missing_token_is_one_error() {
     let language = lets();
     assert_eq!(

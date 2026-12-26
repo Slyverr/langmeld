@@ -249,6 +249,17 @@ fn custom_code_is_required_unless_the_grammar_is_read_generically() {
 }
 
 #[test]
+fn words_of_the_format_are_labels_before_a_colon() {
+    for word in [
+        "tokens", "bind", "editor", "language", "rule", "expr", "keywords", "kind",
+    ] {
+        accepted(&format!(
+            "{HEAD}rule File = \"<\" {word}:Name {word}:Name* \">\"\nrule Name = ident\n"
+        ));
+    }
+}
+
+#[test]
 fn the_other_settings_of_the_language_block_reach_the_grammar() {
     let loaded = accepted(
         "langmeld 1\nlanguage T {\n extensions \"a\" \"b\"\n comments { line \"#\" doc \"##\" block \"<<\" \">>\" }\n terminators { newline \";\" }\n continue_inside { \"(\" \")\" }\n}\ntokens { skip ws = /[ \\t]+/\n word = preset ident(ascii)\n str = preset string(double, interpolate \"${\" \"}\" with Name)\n}\nrule File = terminated(Line)*\nrule Line = word str?\nrule Name = word\n",

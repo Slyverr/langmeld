@@ -5,6 +5,7 @@
 //! follows the rule. Alternatives whose strings overlap cannot be told apart, and the
 //! grammar is refused.
 
+use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use crate::SyntaxKind;
@@ -19,6 +20,10 @@ use super::problem::{error, technically, to_fix};
 
 /// The most tokens a decision looks at.
 const LOOKAHEAD: usize = 3;
+
+/// The most tokens looked at to tell a contextual word from a name: the word and what
+/// follows it. More would cost every grammar with such words for little.
+const WORD_LOOKAHEAD: usize = 2;
 
 /// A token in a lookahead string.
 type Token = u32;
@@ -145,15 +150,6 @@ pub(super) struct Input<'a> {
     pub(super) names: &'a [String],
 }
 
-impl Input<'_> {
-    fn words(&self) -> Words<'_> {
-        Words {
-            contextual: self.contextual,
-            identifiers: self.identifiers,
-        }
-    }
-}
-
 #[derive(Default)]
 pub(super) struct Output {
     pub(super) tables: HashMap<NodeId, Table>,
@@ -183,6 +179,9 @@ struct Words<'a> {
     contextual: &'a HashMap<SyntaxKind, String>,
     /// Kinds of identifier, which a contextual word also is.
     identifiers: &'a [SyntaxKind],
+    /// Set when a contextual word was taken as the word only because the tokens looked at
+    /// did not tell it from a name.
+    assumed: &'a Cell<bool>,
 }
 
 impl Words<'_> {
@@ -191,11 +190,13 @@ impl Words<'_> {
     }
 }
 
+/// `word` is the way that a contextual word before these tokens was declared for.
 fn build_table(
     strings: &[(u16, Text)],
     depth: usize,
     k: usize,
     path: &mut Vec<Token>,
+    word: Option<u16>,
     words: &Words<'_>,
 ) -> Result<Table, Clash> {
     let mut by_token: BTreeMap<Token, Vec<(u16, Text)>> = BTreeMap::new();
@@ -235,15 +236,22 @@ fn build_table(
     let mut table = Table::default();
     for (token, mut members) in by_token {
         members.extend(anything.iter().copied());
-        let mut entry = |members: &[(u16, Text)]| -> Result<Entry, Clash> {
+        let mut entry = |members: &[(u16, Text)], word: Option<u16>| -> Result<Entry, Clash> {
             path.push(token);
             let entry = match clash(members, path) {
                 None => Ok(Entry::Take(members[0].0)),
                 Some(_) if depth + 1 < k && token != END => {
-                    build_table(members, depth + 1, k, path, words)
+                    build_table(members, depth + 1, k, path, word, words)
                         .map(|further| Entry::Further(Box::new(further)))
                 }
-                Some(found) => Err(found),
+                // If both ways can go on alike, the word means what it was declared to.
+                Some(found) => match word.filter(|&word| members.iter().any(|m| m.0 == word)) {
+                    Some(word) => {
+                        words.assumed.set(true);
+                        Ok(Entry::Take(word))
+                    }
+                    None => Err(found),
+                },
             };
             path.pop();
             entry
@@ -251,10 +259,13 @@ fn build_table(
         let entry = if words.is_contextual(token) && !identifier_ways.is_empty() {
             let mut open = members.clone();
             open.extend(identifier_ways.iter().copied());
-            // If both ways can go on alike, the word means what it was declared to.
-            entry(&open).or_else(|_| entry(&members))?
+            let meant = clash(&members, &[]).is_none().then_some(members[0].0);
+            entry(&open, meant).or_else(|_| {
+                words.assumed.set(true);
+                entry(&members, word)
+            })?
         } else {
-            entry(&members)?
+            entry(&members, word)?
         };
 
         if token == END {
@@ -282,8 +293,10 @@ fn build_table(
         table.otherwise = Some(anything[0].0);
     } else if depth > 0 {
         // The first tokens already narrow it down; let one alternative report what
-        // is wrong with the rest.
-        table.otherwise = strings.iter().map(|s| s.0).min();
+        // is wrong with the rest: the one of the word before, if there is one.
+        table.otherwise = word
+            .filter(|&word| strings.iter().any(|s| s.0 == word))
+            .or_else(|| strings.iter().map(|s| s.0).min());
     }
     Ok(table)
 }
@@ -298,9 +311,19 @@ struct Sets<'a> {
     follow_expr: Vec<Set>,
     /// For each list that a required token follows: what can follow that token.
     beyond: HashMap<NodeId, Set>,
+    /// See [`Words::assumed`].
+    assumed: Cell<bool>,
 }
 
 impl Sets<'_> {
+    fn words(&self) -> Words<'_> {
+        Words {
+            contextual: self.input.contextual,
+            identifiers: self.input.identifiers,
+            assumed: &self.assumed,
+        }
+    }
+
     /// Whether the sets grew past what is worth computing. They are then incomplete.
     fn too_large(&self) -> bool {
         let sets = [
@@ -508,6 +531,7 @@ impl<'a> Sets<'a> {
             follow_rule: vec![Set::new(); input.rules.len()],
             follow_expr: vec![Set::new(); input.exprs.len()],
             beyond: HashMap::new(),
+            assumed: Cell::new(false),
         };
         sets.compute_first();
         sets
@@ -1004,8 +1028,9 @@ fn resolve(
     let k = sets.k;
     let node = decision.node;
     let tail = &decision.tail;
-    let table =
-        |strings: Vec<(u16, Text)>| build_table(&strings, 0, k, &mut Vec::new(), &input.words());
+    let table = |strings: Vec<(u16, Text)>| {
+        build_table(&strings, 0, k, &mut Vec::new(), None, &sets.words())
+    };
 
     // The common start of a part and of what follows it, if they have one.
     let common = |body: NodeId| {
@@ -1248,7 +1273,7 @@ fn expr_table(sets: &Sets<'_>, index: usize) -> Result<Table, Box<Diagnostic>> {
             labelled(choice, set)
         })
         .collect();
-    build_table(&strings, 0, sets.k, &mut Vec::new(), &input.words()).map_err(|clash| {
+    build_table(&strings, 0, sets.k, &mut Vec::new(), None, &sets.words()).map_err(|clash| {
         let name = |choice: u16| {
             let kind = match &expr.starts[usize::from(choice)] {
                 Start::Atom { node, .. } | Start::Prefix { node, .. } => *node,
@@ -1492,9 +1517,16 @@ pub(super) fn analyze(input: &Input<'_>, unresolved: bool) -> Output {
             if solved.contains(&decision.node) {
                 continue;
             }
+            sets.assumed.set(false);
             match resolve(&sets, &nullable, &decision) {
                 Ok(table) => {
-                    solved.insert(decision.node);
+                    // Where a word was assumed, the next token may tell it from a name. If
+                    // it cannot be looked at, this table stays.
+                    if sets.assumed.take() && k < WORD_LOOKAHEAD {
+                        unsolved = true;
+                    } else {
+                        solved.insert(decision.node);
+                    }
                     output.tables.insert(decision.node, table);
                 }
                 Err(error) if last => output.errors.push(*error),
@@ -1504,10 +1536,11 @@ pub(super) fn analyze(input: &Input<'_>, unresolved: bool) -> Output {
                 }
             }
         }
+        sets.assumed.set(false);
         open_exprs.retain(|&index| match expr_table(&sets, index) {
             Ok(table) => {
                 output.expr_tables[index] = table;
-                false
+                sets.assumed.take() && k < WORD_LOOKAHEAD
             }
             Err(error) => {
                 if last {
