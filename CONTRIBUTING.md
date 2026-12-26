@@ -60,6 +60,9 @@ Verify it works by running the tests (below).
 ## Rules
 
 - Follow existing patterns; the formatter and linter have the final word.
+- Group source files by what they are about. When a folder collects unrelated concerns, give
+  each its own subfolder, named after it; don't make a folder for a single file, and split a
+  file that has come to cover more than one thing.
 - One concern per change, without unrelated refactors.
 - Add tests for new behavior.
 - Discuss first: new dependencies, changes to public interfaces or file formats, CI and build
@@ -141,6 +144,8 @@ Pick it from what the commit touches:
 3. Several areas: the one the change is about, if the others only follow it; otherwise no
    scope.
 4. Repository-wide files and settings: no scope.
+
+Name areas and features, not file paths.
 
 The body is optional. Add one when the commit covers several changes, when the summary does
 not explain why, or when someone has to do something after it. Wrap it at about 72
