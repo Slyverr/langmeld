@@ -97,7 +97,8 @@ Verify it works by running the tests (below).
    published version may target a `release/vX.Y` branch (see
    [releasing](docs/releasing.md)).
 2. Run `cargo xtask check` (see [Setup](#setup)). CI runs on every pull request and must pass before
-   merging.
+   merging. For a pull request that changes only documentation it skips the jobs that cannot be
+   affected, and still runs the tests, which read some of the documents.
 3. Update the README, the [docs](docs/README.md) or this file if behavior, setup, usage or
    commands changed, and the changelog if users will notice the change.
 4. Open a pull request: what changed and why, the checks you ran, and whether it needs no

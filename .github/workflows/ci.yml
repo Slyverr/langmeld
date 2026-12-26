@@ -17,6 +17,33 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  # Only a pull request that changes nothing but documents skips jobs; `main` and releases,
+  # which call this workflow, always run them all.
+  changes:
+    name: What changed
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.files.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+        if: github.event_name == 'pull_request'
+        with:
+          persist-credentials: false
+          fetch-depth: 2 # the merge commit and the base it is compared with
+      - name: Look for anything but documents
+        id: files
+        env:
+          EVENT: ${{ github.event_name }}
+          DOCUMENTS: '^(docs/.*|[^/]+\.md|tests/(.*/)?README\.md|\.github/ISSUE_TEMPLATE/.*|\.github/pull_request_template\.md)$'
+        run: |
+          code=true
+          if [ "$EVENT" = "pull_request" ]; then
+            files=$(git diff --no-renames --name-only HEAD^1 HEAD)
+            grep -qvE "$DOCUMENTS" <<< "$files" || code=false
+          fi
+          echo "code=${code}" >> "$GITHUB_OUTPUT"
+
+  # Always runs: some documents are compiled as doc tests, and others are read by tests.
   checks:
     name: Checks
     runs-on: ubuntu-latest
@@ -31,6 +58,8 @@ jobs:
 
   msrv:
     name: Minimum supported Rust version
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -43,6 +72,8 @@ jobs:
 
   nix-build:
     name: Nix build
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -56,6 +87,8 @@ jobs:
 
   vscode:
     name: Visual Studio Code
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -71,6 +104,8 @@ jobs:
 
   web:
     name: Calc in the browser
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -94,6 +129,8 @@ jobs:
 
   fuzz:
     name: Fuzz smoke test (${{ matrix.target }})
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
