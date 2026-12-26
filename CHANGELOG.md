@@ -8,6 +8,8 @@ releases is described in [docs/releasing.md](docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-12-26
+
 ### Security
 
 - The `langmeld` command is built with `serde_json` 1.0.157, which fixes RUSTSEC-2026-0649,
