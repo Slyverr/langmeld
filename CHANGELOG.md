@@ -8,6 +8,8 @@ releases is described in [docs/releasing.md](docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-26
+
 ### Added
 
 - `LM-G017`, a warning about a token whose pattern can never match because other tokens win
