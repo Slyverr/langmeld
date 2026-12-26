@@ -8,6 +8,11 @@ releases is described in [docs/releasing.md](docs/releasing.md).
 
 ## [Unreleased]
 
+### Fixed
+
+- `generate` and `package` no longer write `error:` twice before a problem in
+  `langmeld.toml`.
+
 ## [0.9.0] - 2026-12-26
 
 ### Added

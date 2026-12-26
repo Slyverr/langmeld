@@ -142,12 +142,15 @@ enum Addition {
     },
 }
 
-/// The exit code of a command that gives a failure, after saying why if it could not run.
+/// The exit code of a command that gives a failure, after saying why if it could not run
+/// and has not said so itself.
 fn finish(result: Result<(), Failure>) -> ExitCode {
     match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(failure) => {
-            if let Failure::Unable(reason) = &failure {
+            if let Failure::Unable(reason) = &failure
+                && !reason.is_empty()
+            {
                 error_line(&format!("error: {reason}"));
             }
             ExitCode::from(failure.code())
