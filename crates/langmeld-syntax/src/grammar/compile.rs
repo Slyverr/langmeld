@@ -322,6 +322,8 @@ fn node_names(definition: &Definition) -> Vec<&str> {
                 | Operator::Postfix { name, .. } => name.as_str(),
             }))
             .collect(),
+        // A rule that makes only the node of its own name is like any other rule.
+        Definition::Extern(rule) if rule.makes_its_own_node() => Vec::new(),
         Definition::Extern(rule) => rule.produces.iter().map(String::as_str).collect(),
     }
 }

@@ -25,6 +25,8 @@ releases is described in [docs/releasing.md](docs/releasing.md).
 - A contextual word is read as a name when the token after it fits only a name. In
   `.langmeld` files, words of the format such as `tokens` and `rule` can be labels:
   `tokens:Token*`.
+- An `extern rule` can make a node of its own name, as in `extern rule Block -> Block`. The
+  node had no kind, so it was an error node in the tree, with nothing said about it.
 
 ## [0.8.1] - 2026-12-05
 

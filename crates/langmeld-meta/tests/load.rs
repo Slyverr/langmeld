@@ -249,6 +249,25 @@ fn custom_code_is_required_unless_the_grammar_is_read_generically() {
 }
 
 #[test]
+fn a_custom_rule_may_make_a_node_of_its_own_name() {
+    let text = format!("{HEAD}extern rule Block -> Block first \"<\"\nrule File = Block*\n");
+    let loaded = load_language(Source::text("t.langmeld", text).extern_rule("Block", |p| {
+        let node = p.start();
+        p.bump();
+        let kind = p.kind_of("Block");
+        node.complete(p, kind);
+    }))
+    .unwrap_or_else(|error| panic!("{error}"));
+    let file = SourceFile::new(FileId::new(0), "a", "<<").expect("small");
+    let parsed = parse(&loaded.language, &file);
+    assert!(parsed.diagnostics.is_empty(), "{:?}", parsed.diagnostics);
+    let names: Vec<_> = (parsed.syntax().children())
+        .map(|node| loaded.language.kind_name(node.kind()).to_owned())
+        .collect();
+    assert_eq!(names, ["Block", "Block"]);
+}
+
+#[test]
 fn words_of_the_format_are_labels_before_a_colon() {
     for word in [
         "tokens", "bind", "editor", "language", "rule", "expr", "keywords", "kind",
