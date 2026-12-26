@@ -99,17 +99,22 @@ impl<'l> Engine<'l> {
     /// Whether `set` holds the current token, or the contextual word that the current
     /// identifier spells.
     fn holds(&self, set: &KindSet, p: &mut Parser<'_>) -> bool {
-        let current = p.current();
-        if set.contains(current) {
-            return true;
-        }
+        set.contains(p.current()) || self.word(p).is_some_and(|word| set.contains(word))
+    }
+
+    /// The contextual word that the current identifier spells.
+    fn word(&self, p: &mut Parser<'_>) -> Option<SyntaxKind> {
         let language = self.language;
-        !language.words.is_empty()
-            && language.lexer.is_identifier(current)
-            && language
-                .words
-                .get(p.current_text())
-                .is_some_and(|&word| set.contains(word))
+        if language.words.is_empty() || !language.lexer.is_identifier(p.current()) {
+            return None;
+        }
+        language.words.get(p.current_text()).copied()
+    }
+
+    /// The current token as a symbol reads it: the contextual word it spells, or its
+    /// own kind.
+    fn symbol_here(&self, p: &mut Parser<'_>) -> SyntaxKind {
+        self.word(p).unwrap_or_else(|| p.current())
     }
 
     fn name(&self, kind: SyntaxKind) -> &'l str {
@@ -362,7 +367,7 @@ impl<'l> Engine<'l> {
                     if p.current_range().start() == before {
                         break;
                     }
-                    if Self::eat(separator, p) {
+                    if self.eat(separator, p) {
                         if *strict && decide(language, table, p) != Some(ENTER) {
                             self.exec(*item, context, p);
                             break;
@@ -506,8 +511,9 @@ impl<'l> Engine<'l> {
             p.bump();
             return;
         }
+        let here = self.symbol_here(p);
         for symbol in &language.terminators {
-            if Self::found(symbol, current, p) {
+            if Self::found(symbol, here, p) {
                 Self::operator(symbol, p);
                 return;
             }
@@ -525,8 +531,8 @@ impl<'l> Engine<'l> {
     }
 
     /// Takes a separator if it is next, noting that it was looked for if not.
-    fn eat(symbol: &Symbol, p: &mut Parser<'_>) -> bool {
-        let current = p.current();
+    fn eat(&self, symbol: &Symbol, p: &mut Parser<'_>) -> bool {
+        let current = self.symbol_here(p);
         if Self::found(symbol, current, p) {
             Self::operator(symbol, p);
             return true;
@@ -542,7 +548,8 @@ impl<'l> Engine<'l> {
         if symbol.parts.len() > 1 {
             p.bump_glued(symbol.kind, symbol.parts.len());
         } else {
-            p.bump();
+            // A contextual word was lexed as an identifier.
+            p.bump_as(symbol.kind);
         }
     }
 
@@ -582,7 +589,7 @@ impl<'l> Engine<'l> {
                 node,
                 precedence,
             } => {
-                let current = p.current();
+                let current = self.symbol_here(p);
                 if !Self::found(symbol, current, p) {
                     marker.abandon(p);
                     p.expected(&expr.description);
@@ -597,7 +604,7 @@ impl<'l> Engine<'l> {
         let mut unchainable = None;
         loop {
             self.skip_free_lines(p);
-            let current = p.current();
+            let current = self.symbol_here(p);
             if current == SyntaxKind::EOF {
                 for continuation in &expr.continuations {
                     if let Some(&first) = continuation.symbol.parts.first() {

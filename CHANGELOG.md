@@ -20,6 +20,11 @@ releases is described in [docs/releasing.md](docs/releasing.md).
 - An error no longer asks for `a params` or `an operators` when a rule's name is plural.
 - A `.langmeld` file with `prec` left out of an operator is asked for it, not for the
   operators that are already there.
+- A contextual word can be an operator or a separator. It was read as a name there, so
+  correct files were refused.
+- A contextual word is read as a name when the token after it fits only a name. In
+  `.langmeld` files, words of the format such as `tokens` and `rule` can be labels:
+  `tokens:Token*`.
 
 ## [0.8.1] - 2026-12-05
 
