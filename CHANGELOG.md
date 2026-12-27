@@ -8,6 +8,8 @@ releases is described in [docs/releasing.md](docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-27
+
 ### Fixed
 
 - `generate` and `package` no longer write `error:` twice before a problem in
